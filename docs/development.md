@@ -60,8 +60,6 @@ claude plugin validate . && claude plugin validate plugins/pdf-to-word
 - every Python file in the plugin compiles;
 - the `## (a)`, `## (b)`, `## (c)` headings that `qa/gate.py` looks for are still in the `HANDOFF.md` template.
 
-`claude plugin validate` currently passes with one warning: the plugin has no icon (on the [roadmap](../ROADMAP.md)).
-
 ## Testing a change to the tools
 
 Test on a PDF you own, or a synthetic one, in a work folder **outside** the repository, and never on the only copy of a finished work folder.
