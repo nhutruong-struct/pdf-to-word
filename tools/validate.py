@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Repository checks for struct-pdf-to-word. Run from anywhere: python3 tools/validate.py
+"""Repository checks for pdf-to-word. Run from anywhere: python3 tools/validate.py
 
 Checks:
 - every manifest parses as JSON;
@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-PLUGIN = ROOT / "plugins" / "struct-pdf-to-word"
+PLUGIN = ROOT / "plugins" / "pdf-to-word"
 errors = []
 
 
@@ -82,7 +82,7 @@ else:
     src = e.get("source", {})
     path = src.get("path") if isinstance(src, dict) else src
     if not path or not path.startswith("./") or (ROOT / path).resolve() != PLUGIN:
-        err(".agents/plugins/marketplace.json source.path must be ./plugins/struct-pdf-to-word")
+        err(".agents/plugins/marketplace.json source.path must be ./plugins/pdf-to-word")
     if "policy" not in e or "category" not in e:
         err(".agents/plugins/marketplace.json entry needs policy and category")
 

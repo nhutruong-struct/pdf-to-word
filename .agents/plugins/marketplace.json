@@ -1,14 +1,14 @@
 {
-  "name": "struct-pdf-to-word",
+  "name": "pdf-to-word",
   "interface": {
     "displayName": "Struct PDF to Word"
   },
   "plugins": [
     {
-      "name": "struct-pdf-to-word",
+      "name": "pdf-to-word",
       "source": {
         "source": "local",
-        "path": "./plugins/struct-pdf-to-word"
+        "path": "./plugins/pdf-to-word"
       },
       "policy": {
         "installation": "AVAILABLE",

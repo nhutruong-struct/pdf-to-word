@@ -17,17 +17,17 @@ Detail behind [CONTRIBUTING.md](../CONTRIBUTING.md): setup, what the checks cove
 ## Development setup
 
 ```bash
-git clone https://github.com/nhutruong-struct/struct-pdf-to-word.git
+git clone https://github.com/nhutruong-struct/pdf-to-word.git
 ```
 
 ```bash
-cd struct-pdf-to-word
+cd pdf-to-word
 ```
 
 The clone checks out `develop`. Load the plugin from your clone without installing it:
 
 ```bash
-claude --plugin-dir plugins/struct-pdf-to-word
+claude --plugin-dir plugins/pdf-to-word
 ```
 
 For Codex, add the clone as a local marketplace:
@@ -47,7 +47,7 @@ python3 tools/validate.py
 ```
 
 ```bash
-claude plugin validate . && claude plugin validate plugins/struct-pdf-to-word
+claude plugin validate . && claude plugin validate plugins/pdf-to-word
 ```
 
 `tools/validate.py` (also run by CI) checks that:
@@ -75,7 +75,7 @@ Test on a PDF you own, or a synthetic one, in a work folder **outside** the repo
 2. Refresh the tools in the copy from your clone. `setup.sh` replaces `scripts/` and `qa/*.py` and never touches `ex/`, `standard.json`, `HANDOFF.md` or the data in `qa/` (`review_conclusions.tsv`, `qa/out/`, sheets):
 
    ```bash
-   zsh plugins/struct-pdf-to-word/skills/convert-standard/tools/setup.sh "<scratch folder>/test - work/src.pdf" "<scratch folder>/test - work"
+   zsh plugins/pdf-to-word/skills/convert-standard/tools/setup.sh "<scratch folder>/test - work/src.pdf" "<scratch folder>/test - work"
    ```
 
 3. Run the affected step and the gates of the phases it touches, from the copy:
@@ -90,16 +90,16 @@ A change to `build.py` or `finalize.sh` needs Word; say so if you could only tes
 
 ## Where things live
 
-Paths below `…/convert-standard/` are in `plugins/struct-pdf-to-word/skills/convert-standard/`.
+Paths below `…/convert-standard/` are in `plugins/pdf-to-word/skills/convert-standard/`.
 
 | Path | Content |
 |---|---|
 | `.claude-plugin/marketplace.json` | Claude Code marketplace |
 | `.agents/plugins/marketplace.json` | Codex marketplace |
-| `plugins/struct-pdf-to-word/.claude-plugin/plugin.json` | Claude Code manifest |
-| `plugins/struct-pdf-to-word/plugin.json` | Portable manifest (Codex and others) |
-| `plugins/struct-pdf-to-word/skills/*/SKILL.md` | The three skills: `convert-standard` (phases 0–6 and 8), `coordinate-standard` (the Coordinator), `review-standard` (phase 7) |
-| `plugins/struct-pdf-to-word/agents/*.md` | The Coordinator's agents: `standard-phase-sonnet`, `standard-phase-opus`, `standard-reviewer` |
+| `plugins/pdf-to-word/.claude-plugin/plugin.json` | Claude Code manifest |
+| `plugins/pdf-to-word/plugin.json` | Portable manifest (Codex and others) |
+| `plugins/pdf-to-word/skills/*/SKILL.md` | The three skills: `convert-standard` (phases 0–6 and 8), `coordinate-standard` (the Coordinator), `review-standard` (phase 7) |
+| `plugins/pdf-to-word/agents/*.md` | The Coordinator's agents: `standard-phase-sonnet`, `standard-phase-opus`, `standard-reviewer` |
 | `…/convert-standard/WORKFLOW.md` | The workflow's entry point: phases and gate (section 1), verbatim rules (2), context budget (3), index (4) |
 | `…/convert-standard/phases/phase-<N>.md` | One file per phase (`0` to `8`): what to do and its gate |
 | `…/convert-standard/reference/` | `src-syntax.md`, `standard-json.md`, `lessons.md`, `running.md` (setup, orchestration, install options, tokens), `outputs.md` (work folder, review report, filing), `troubleshooting.md`, `feedback.md` (lessons back to the plugin) |
@@ -154,7 +154,7 @@ Write one bullet per change, in English, saying what changed and why, with the f
 
 Maintainers only. Releases follow [semantic versioning](https://semver.org/): a renamed skill, a changed `src.txt` syntax, a changed `standard.json` key or a changed gate or report format is a major version.
 
-1. On a branch from `develop`, bump the version in **all three** manifests: `plugins/struct-pdf-to-word/.claude-plugin/plugin.json`, `plugins/struct-pdf-to-word/plugin.json`, and the plugin entry in `.claude-plugin/marketplace.json`. `tools/validate.py` fails if they differ.
+1. On a branch from `develop`, bump the version in **all three** manifests: `plugins/pdf-to-word/.claude-plugin/plugin.json`, `plugins/pdf-to-word/plugin.json`, and the plugin entry in `.claude-plugin/marketplace.json`. `tools/validate.py` fails if they differ.
 2. In `CHANGELOG.md`, rename `## Unreleased` to `## X.Y.Z – YYYY-MM-DD`, add a one-line summary under it if the release has a theme, check that every line sits under the right heading, and start a new empty `## Unreleased` section above it.
 3. Merge that pull request into `develop`.
 4. Open the **release pull request** from `develop` into `master`, titled with the version, and merge it when CI passes.
@@ -174,7 +174,7 @@ Maintainers only. Releases follow [semantic versioning](https://semver.org/): a 
    gh release create vX.Y.Z --title vX.Y.Z --notes-file release-notes.md && rm release-notes.md
    ```
 
-Users on `@master` get the release with `claude plugin marketplace update struct-pdf-to-word`.
+Users on `@master` get the release with `claude plugin marketplace update pdf-to-word`.
 
 ## Pull request checklist
 

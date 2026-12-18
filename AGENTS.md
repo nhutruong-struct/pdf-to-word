@@ -1,8 +1,8 @@
-# Working on struct-pdf-to-word
+# Working on pdf-to-word
 
 Guidance for coding agents (Claude Code, Codex, others) working **on this repository**. For using the plugin, see `README.md`.
 
-- The plugin lives in `plugins/struct-pdf-to-word/`. The workflow it implements starts at `plugins/struct-pdf-to-word/skills/convert-standard/WORKFLOW.md` (sections 1–3 are the rules every phase shares); each phase has its own file in `phases/`, and the `src.txt` syntax, `standard.json` keys, lessons and orchestration are in `reference/`. Read WORKFLOW.md sections 1–3 and `reference/src-syntax.md` before changing the tools.
+- The plugin lives in `plugins/pdf-to-word/`. The workflow it implements starts at `plugins/pdf-to-word/skills/convert-standard/WORKFLOW.md` (sections 1–3 are the rules every phase shares); each phase has its own file in `phases/`, and the `src.txt` syntax, `standard.json` keys, lessons and orchestration are in `reference/`. Read WORKFLOW.md sections 1–3 and `reference/src-syntax.md` before changing the tools.
 - Content must stay verbatim. Never add a transformation that changes source text without reporting it to part (b) of the report. Read the rules in `CONTRIBUTING.md`.
 - Code, comments, docs and skills are in English. Vietnamese strings in the scripts (`Bảng`, `Hình`, `Phụ lục`, `CHÚ THÍCH`, letter ranges like `À-ỹđ`) are data that match source documents: never translate them.
 - Keep the `qa/gate.py` output format and the `## (a)`, `## (b)`, `## (c)` report headings stable; skills depend on them.
