@@ -13,7 +13,7 @@
 # whole build, finalize, gates 5 and 6 -> clear.  Exit 0 when every step passes.
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
-TOOLS="$(cd "$HERE/../../plugins/struct-pdf-to-word/skills/convert-standard/tools" && pwd)"
+TOOLS="$(cd "$HERE/../../plugins/pdf-to-word/skills/convert-standard/tools" && pwd)"
 W="${1:-$HOME/Library/Containers/com.microsoft.Word/Data/tmp/struct-lanes-test}"
 fail() { echo "FAIL: $*" >&2; exit 1 }
 step() { echo "== $*" }

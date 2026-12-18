@@ -1,12 +1,12 @@
-# Contributing to struct-pdf-to-word
+# Contributing to pdf-to-word
 
 Thank you for helping. The goal is simple to state and hard to do: **turn a PDF into a clean, standard Word document without changing its content, and prove it**. Coding agents also read [AGENTS.md](AGENTS.md).
 
 ## Ways to help
 
-- **Report a conversion problem** (document number, page, what the source shows, what the Word file shows, a small screenshot) or a **bug**, with the issue templates at <https://github.com/nhutruong-struct/struct-pdf-to-word/issues/new/choose>.
+- **Report a conversion problem** (document number, page, what the source shows, what the Word file shows, a small screenshot) or a **bug**, with the issue templates at <https://github.com/nhutruong-struct/pdf-to-word/issues/new/choose>.
 - **Propose a feature**, a new check or a new document type. For a large change (OCR, Windows, a new pipeline) open an issue first, so the design is agreed before the code.
-- **Send the lessons of a real conversion**: the Coordinator offers to open the pull request for you ([feedback.md](plugins/struct-pdf-to-word/skills/convert-standard/reference/feedback.md)).
+- **Send the lessons of a real conversion**: the Coordinator offers to open the pull request for you ([feedback.md](plugins/pdf-to-word/skills/convert-standard/reference/feedback.md)).
 - **Improve the tools, skills or workflow**, or pick an item from the [roadmap](ROADMAP.md) or an issue labelled `good first issue` or `help wanted`.
 
 ## Copyright of source documents
@@ -32,11 +32,11 @@ A pull request that weakens one of these will not be merged.
 ## Setup and checks
 
 ```bash
-git clone https://github.com/nhutruong-struct/struct-pdf-to-word.git
+git clone https://github.com/nhutruong-struct/pdf-to-word.git
 ```
 
 ```bash
-claude --plugin-dir plugins/struct-pdf-to-word
+claude --plugin-dir plugins/pdf-to-word
 ```
 
 Run both checks from the repository root before every pull request:
@@ -46,7 +46,7 @@ python3 tools/validate.py
 ```
 
 ```bash
-claude plugin validate . && claude plugin validate plugins/struct-pdf-to-word
+claude plugin validate . && claude plugin validate plugins/pdf-to-word
 ```
 
 Test a tool change on a copy of a work folder or a synthetic PDF, outside the repository, and say in the pull request what you ran it on (never attach the file). Steps, Codex setup, style and the pull request checklist: [docs/development.md](docs/development.md).
@@ -59,7 +59,7 @@ Test a tool change on a copy of a work folder or a synthetic PDF, outside the re
 
 Maintainers only; [semantic versioning](https://semver.org/). Commands and details: [docs/development.md](docs/development.md#releasing).
 
-1. On a branch from `develop`, bump the version in all three manifests (`plugins/struct-pdf-to-word/.claude-plugin/plugin.json`, `plugins/struct-pdf-to-word/plugin.json`, `.claude-plugin/marketplace.json`) and rename `## Unreleased` in `CHANGELOG.md` to `## X.Y.Z – YYYY-MM-DD`, with a new empty `## Unreleased` above it.
+1. On a branch from `develop`, bump the version in all three manifests (`plugins/pdf-to-word/.claude-plugin/plugin.json`, `plugins/pdf-to-word/plugin.json`, `.claude-plugin/marketplace.json`) and rename `## Unreleased` in `CHANGELOG.md` to `## X.Y.Z – YYYY-MM-DD`, with a new empty `## Unreleased` above it.
 2. Merge that pull request into `develop`.
 3. Open the release pull request from `develop` into `master` and merge it when CI passes.
 4. Tag the merge commit on `master` (`vX.Y.Z`) and push the tag.
@@ -69,9 +69,9 @@ Maintainers only; [semantic versioning](https://semver.org/). Commands and detai
 
 | Path | Content |
 |---|---|
-| `plugins/struct-pdf-to-word/skills/` | The three skills: `convert-standard`, `coordinate-standard`, `review-standard` |
-| `plugins/struct-pdf-to-word/agents/` | The Coordinator's agents |
-| `plugins/struct-pdf-to-word/skills/convert-standard/` | `WORKFLOW.md`, `phases/`, `reference/`, and `tools/` (scripts, `qa/` checks, `setup.sh`) |
+| `plugins/pdf-to-word/skills/` | The three skills: `convert-standard`, `coordinate-standard`, `review-standard` |
+| `plugins/pdf-to-word/agents/` | The Coordinator's agents |
+| `plugins/pdf-to-word/skills/convert-standard/` | `WORKFLOW.md`, `phases/`, `reference/`, and `tools/` (scripts, `qa/` checks, `setup.sh`) |
 | `tools/validate.py` | Repository checks |
 | `.github/` | CI, issue templates, pull request template |
 

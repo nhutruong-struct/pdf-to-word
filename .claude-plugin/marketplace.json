@@ -1,5 +1,5 @@
 {
-  "name": "struct-pdf-to-word",
+  "name": "pdf-to-word",
   "owner": {
     "name": "nhutruong-struct",
     "url": "https://github.com/nhutruong-struct"
@@ -9,18 +9,18 @@
   },
   "plugins": [
     {
-      "name": "struct-pdf-to-word",
-      "displayName": "Struct PDF to Word",
-      "source": "./plugins/struct-pdf-to-word",
+      "name": "pdf-to-word",
+      "displayName": "PDF to Word",
+      "source": "./plugins/pdf-to-word",
       "description": "Convert technical standards (TCVN, TCXDVN, QCVN…) from PDF to Word verbatim, with real equations and tables, automatic checks and an independent review.",
-      "version": "2.10.0",
+      "version": "3.0.0",
       "author": {
         "name": "nhutruong-struct",
         "url": "https://github.com/nhutruong-struct"
       },
       "category": "productivity",
-      "homepage": "https://github.com/nhutruong-struct/struct-pdf-to-word",
-      "repository": "https://github.com/nhutruong-struct/struct-pdf-to-word",
+      "homepage": "https://github.com/nhutruong-struct/pdf-to-word",
+      "repository": "https://github.com/nhutruong-struct/pdf-to-word",
       "license": "MIT",
       "keywords": ["pdf", "docx", "word", "standard", "tcvn", "tcxdvn", "qcvn", "vietnamese", "equations", "tables", "verbatim"]
     }

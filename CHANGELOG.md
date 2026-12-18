@@ -6,6 +6,15 @@ Each release has an optional one-line summary, then its changes under **Added** 
 
 ## Unreleased
 
+## 3.0.0 – 2026-12-18
+
+The plugin is renamed from `struct-pdf-to-word` to `pdf-to-word`: existing installations must be removed and installed again under the new name.
+
+### Changed
+
+- **Breaking: the plugin and its marketplace are renamed from `struct-pdf-to-word` to `pdf-to-word`**, after the repository moved to `nhutruong-struct/pdf-to-word` (the old address redirects). The commands are now `/pdf-to-word:coordinate-standard`, `/pdf-to-word:convert-standard` and `/pdf-to-word:review-standard`, the agents `pdf-to-word:standard-phase-sonnet`, `pdf-to-word:standard-phase-opus` and `pdf-to-word:standard-reviewer`, and the plugin folder `plugins/pdf-to-word/`. An installation under the old name gets no further updates and its `/struct-pdf-to-word:…` commands stop at the last version it has. To migrate, run `claude plugin uninstall struct-pdf-to-word@struct-pdf-to-word`, `claude plugin marketplace remove struct-pdf-to-word`, `claude plugin marketplace add nhutruong-struct/pdf-to-word` (add `@master` to follow releases only) and `claude plugin install pdf-to-word@pdf-to-word`, then start a new session. Work folders need no change. On Codex, remove the old marketplace and plugin and add `nhutruong-struct/pdf-to-word@master` again. The display name is now "PDF to Word" (was "Struct PDF to Word"). `finalize.sh` now takes its lock at `pdf-to-word-finalize.lock`.
+- Docs: `ROADMAP.md` no longer lists the plugin icon as open work and `docs/development.md` no longer says `claude plugin validate` warns about a missing icon; the icon has shipped since 2.6.4.
+
 ## 2.10.0 – 2026-12-12
 
 Lessons from TCVN 5575:2024 (248 pages, 4 lanes, plugin 2.9.0, the first full run on Windows).
