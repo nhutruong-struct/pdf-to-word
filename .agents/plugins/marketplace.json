@@ -1,7 +1,7 @@
 {
   "name": "pdf-to-word",
   "interface": {
-    "displayName": "Struct PDF to Word"
+    "displayName": "PDF to Word"
   },
   "plugins": [
     {

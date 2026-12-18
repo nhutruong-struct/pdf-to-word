@@ -1,10 +1,10 @@
-# Struct PDF to Word
+# PDF to Word
 
 Convert technical standards from PDF to Word, verbatim.
 
 ## Overview
 
-Struct PDF to Word turns a technical standard (TCVN, TCXDVN, QCVN…) from a text-layer PDF into a clean, standard Word document with real equations, real tables, a cover, a running header and a table of contents, plus a PDF exported from Word. Every word, symbol, formula and number is kept exactly as in the source. Each conversion is checked automatically against the source PDF and then read by an independent reviewer, so you get a Word file you can edit and trust.
+PDF to Word turns a technical standard (TCVN, TCXDVN, QCVN…) from a text-layer PDF into a clean, standard Word document with real equations, real tables, a cover, a running header and a table of contents, plus a PDF exported from Word. Every word, symbol, formula and number is kept exactly as in the source. Each conversion is checked automatically against the source PDF and then read by an independent reviewer, so you get a Word file you can edit and trust.
 
 ## Key use cases
 

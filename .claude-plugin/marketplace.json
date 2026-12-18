@@ -10,7 +10,7 @@
   "plugins": [
     {
       "name": "pdf-to-word",
-      "displayName": "Struct PDF to Word",
+      "displayName": "PDF to Word",
       "source": "./plugins/pdf-to-word",
       "description": "Convert technical standards (TCVN, TCXDVN, QCVN…) from PDF to Word verbatim, with real equations and tables, automatic checks and an independent review.",
       "version": "2.10.0",
