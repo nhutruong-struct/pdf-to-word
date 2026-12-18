@@ -1,6 +1,6 @@
-# struct-pdf-to-word
+# pdf-to-word
 
-[![CI](https://github.com/nhutruong-struct/struct-pdf-to-word/actions/workflows/ci.yml/badge.svg)](https://github.com/nhutruong-struct/struct-pdf-to-word/actions/workflows/ci.yml)
+[![CI](https://github.com/nhutruong-struct/pdf-to-word/actions/workflows/ci.yml/badge.svg)](https://github.com/nhutruong-struct/pdf-to-word/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 An agent plugin for **Claude Code** (and, experimentally, **Codex**) that turns a technical standard from PDF into a clean Word document **without changing a single word of its content**, and proves it.
@@ -12,7 +12,7 @@ An agent plugin for **Claude Code** (and, experimentally, **Codex**) that turns 
 
 ## Status and limits
 
-Latest release: see [Releases](https://github.com/nhutruong-struct/struct-pdf-to-word/releases/latest) and the [changelog](CHANGELOG.md). Supported now: Vietnamese technical standards (TCVN, TCXDVN, QCVN…) as a PDF with a **text layer**, on **macOS or Windows with Microsoft Word**, with **Claude Code** (desktop app or CLI). Not yet: scans (OCR), two-column layouts, other languages; on Codex the phases run by hand only (see the [roadmap](ROADMAP.md)). The workflow comes from two real conversions (TCVN 2737:2023 and TCVN 5574:2018); a full unattended run on 2.3 or later has not been measured yet.
+Latest release: see [Releases](https://github.com/nhutruong-struct/pdf-to-word/releases/latest) and the [changelog](CHANGELOG.md). Supported now: Vietnamese technical standards (TCVN, TCXDVN, QCVN…) as a PDF with a **text layer**, on **macOS or Windows with Microsoft Word**, with **Claude Code** (desktop app or CLI). Not yet: scans (OCR), two-column layouts, other languages; on Codex the phases run by hand only (see the [roadmap](ROADMAP.md)). The workflow comes from two real conversions (TCVN 2737:2023 and TCVN 5574:2018); a full unattended run on 2.3 or later has not been measured yet.
 
 ## Requirements
 
@@ -26,40 +26,50 @@ Latest release: see [Releases](https://github.com/nhutruong-struct/struct-pdf-to
 In a terminal:
 
 ```bash
-claude plugin install struct-pdf-to-word --marketplace nhutruong-struct/struct-pdf-to-word
+claude plugin install pdf-to-word --marketplace nhutruong-struct/pdf-to-word
 ```
 
 or inside a Claude Code session:
 
 ```text
-/plugin install struct-pdf-to-word --marketplace nhutruong-struct/struct-pdf-to-word
+/plugin install pdf-to-word --marketplace nhutruong-struct/pdf-to-word
 ```
 
 That follows the default branch, `develop`. To follow **releases only**:
 
 ```bash
-claude plugin marketplace add nhutruong-struct/struct-pdf-to-word@master
+claude plugin marketplace add nhutruong-struct/pdf-to-word@master
 ```
 
 ```bash
-claude plugin install struct-pdf-to-word@struct-pdf-to-word
+claude plugin install pdf-to-word@pdf-to-word
 ```
 
-Start a new Claude Code session afterwards. Updating, Codex and a local clone: [running.md](plugins/struct-pdf-to-word/skills/convert-standard/reference/running.md#install-options) and [docs/development.md](docs/development.md).
+**Upgrading from `struct-pdf-to-word`.** The plugin and its marketplace were renamed to `pdf-to-word`, and the commands are now `/pdf-to-word:…`. An installation under the old name gets no more updates: remove it, then install as above.
+
+```bash
+claude plugin uninstall struct-pdf-to-word@struct-pdf-to-word
+```
+
+```bash
+claude plugin marketplace remove struct-pdf-to-word
+```
+
+Start a new Claude Code session afterwards. Updating, Codex and a local clone: [running.md](plugins/pdf-to-word/skills/convert-standard/reference/running.md#install-options) and [docs/development.md](docs/development.md).
 
 ## Quick start
 
 Open a Claude Code session on **Sonnet, effort medium**, in **auto mode** or **accept edits** (a prompt pauses the run), and type:
 
 ```text
-/struct-pdf-to-word:coordinate-standard "~/Desktop/TCVN xxxx-yyyy.pdf"
+/pdf-to-word:coordinate-standard "~/Desktop/TCVN xxxx-yyyy.pdf"
 ```
 
 1. The Coordinator creates the work folder `<file name> - work` next to the PDF and asks its decisions **once** (where to file the result, how to treat normalizations and suspected source errors).
 2. It then runs every phase unattended as a background agent, checks each gate itself, sends defects back, runs the independent review and files the Word file and PDF.
 3. It stops early only when a phase fails its gate twice or a step needs a decision it has not been given; otherwise it reports where the files are.
 
-Other commands: `/struct-pdf-to-word:convert-standard` (phases 0–6 and 8 by hand) and `/struct-pdf-to-word:review-standard` (phase 7). Details, running the phases by hand and long standards: [running.md](plugins/struct-pdf-to-word/skills/convert-standard/reference/running.md).
+Other commands: `/pdf-to-word:convert-standard` (phases 0–6 and 8 by hand) and `/pdf-to-word:review-standard` (phase 7). Details, running the phases by hand and long standards: [running.md](plugins/pdf-to-word/skills/convert-standard/reference/running.md).
 
 ## Phases
 
@@ -75,17 +85,17 @@ Other commands: `/struct-pdf-to-word:convert-standard` (phases 0–6 and 8 by ha
 | 7 | **Independent review** (a fresh agent, read-only) | **Opus** | high |
 | 8 | Deliver and file | Sonnet | low |
 
-Each phase has a gate (`qa/gate.py <phase>`) that must pass before the next one starts. Gates per phase: [WORKFLOW.md](plugins/struct-pdf-to-word/skills/convert-standard/WORKFLOW.md).
+Each phase has a gate (`qa/gate.py <phase>`) that must pass before the next one starts. Gates per phase: [WORKFLOW.md](plugins/pdf-to-word/skills/convert-standard/WORKFLOW.md).
 
 ## More
 
 | Topic | Where |
 |---|---|
-| The workflow: phases, gates, verbatim rules | [WORKFLOW.md](plugins/struct-pdf-to-word/skills/convert-standard/WORKFLOW.md) |
-| What you get (work folder, review report, filing) | [reference/outputs.md](plugins/struct-pdf-to-word/skills/convert-standard/reference/outputs.md) |
-| Tokens and cost | [reference/running.md](plugins/struct-pdf-to-word/skills/convert-standard/reference/running.md#tokens-and-cost) |
-| Troubleshooting | [reference/troubleshooting.md](plugins/struct-pdf-to-word/skills/convert-standard/reference/troubleshooting.md) |
-| Sending lessons back to this repository | [reference/feedback.md](plugins/struct-pdf-to-word/skills/convert-standard/reference/feedback.md) |
+| The workflow: phases, gates, verbatim rules | [WORKFLOW.md](plugins/pdf-to-word/skills/convert-standard/WORKFLOW.md) |
+| What you get (work folder, review report, filing) | [reference/outputs.md](plugins/pdf-to-word/skills/convert-standard/reference/outputs.md) |
+| Tokens and cost | [reference/running.md](plugins/pdf-to-word/skills/convert-standard/reference/running.md#tokens-and-cost) |
+| Troubleshooting | [reference/troubleshooting.md](plugins/pdf-to-word/skills/convert-standard/reference/troubleshooting.md) |
+| Sending lessons back to this repository | [reference/feedback.md](plugins/pdf-to-word/skills/convert-standard/reference/feedback.md) |
 | Changes per release / what comes next | [CHANGELOG.md](CHANGELOG.md) · [ROADMAP.md](ROADMAP.md) |
 
 ## Contributing

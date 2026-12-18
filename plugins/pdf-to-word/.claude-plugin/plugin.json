@@ -1,0 +1,17 @@
+{
+  "name": "pdf-to-word",
+  "displayName": "PDF to Word",
+  "version": "2.10.0",
+  "description": "Turn a PDF into a clean, standard Word document: real equations, real tables, cover, header and TOC, with every word, symbol and number kept verbatim, plus automatic checks and an independent review. Starts with technical standards (TCVN, TCXDVN, QCVN…) from text-layer PDFs.",
+  "author": {
+    "name": "nhutruong-struct",
+    "url": "https://github.com/nhutruong-struct"
+  },
+  "homepage": "https://github.com/nhutruong-struct/pdf-to-word",
+  "repository": "https://github.com/nhutruong-struct/pdf-to-word",
+  "license": "MIT",
+  "keywords": ["pdf", "docx", "word", "standard", "tcvn", "tcxdvn", "qcvn", "vietnamese", "equations", "tables", "verbatim"],
+  "icon": "./.claude-plugin/icon.png",
+  "documentationUrl": "https://github.com/nhutruong-struct/pdf-to-word#readme",
+  "supportUrl": "https://github.com/nhutruong-struct/pdf-to-word/issues"
+}

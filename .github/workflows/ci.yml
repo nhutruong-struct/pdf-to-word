@@ -19,7 +19,7 @@ jobs:
       - name: Repository checks
         run: python3 tools/validate.py
       - name: Install tool dependencies
-        run: pip install -r plugins/struct-pdf-to-word/skills/convert-standard/tools/requirements.txt
+        run: pip install -r plugins/pdf-to-word/skills/convert-standard/tools/requirements.txt
       - name: Shell syntax
         run: |
           sudo apt-get install -y -qq zsh >/dev/null
