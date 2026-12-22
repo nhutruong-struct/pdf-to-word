@@ -105,7 +105,7 @@ Paths below `…/convert-standard/` are in `plugins/pdf-to-word/skills/convert-s
 | `…/convert-standard/tools/requirements.txt` | Pinned Python dependencies |
 | `…/convert-standard/tools/templates/` | `standard.json` and `HANDOFF.md` templates |
 | `…/convert-standard/tools/scripts/` | Extraction (`extract.py`, `conv.py`, `clean.py`), settings (`stdcfg.py`), build (`build.py`), Word automation (`finalize.sh`), figures (`merge_figs.py`), regex sweeps (`sweep.py`), image helpers (`zoom.py`, `pages.py`, `side.py`, `side2.py`, `grid.py`, `sheet.py`) |
-| `…/convert-standard/tools/qa/` | The phase gate (`gate.py`) and the checks: `structure.py`, `spacing.py`, `charset.py`, `greek.py`, `greekctx.py`, `eqsheet.py`, `tabcmp.py`, `tabwords.py`, `textdiff.py`, `wraps.py`; review helpers `reviewsheet.py`, `review_merge.py`; `outfile.py` (check output to `qa/out/`); `usage.py` (tokens per session and agent) |
+| `…/convert-standard/tools/qa/` | The phase gate (`gate.py`) and the checks: `structure.py`, `spacing.py`, `charset.py`, `greek.py`, `greekctx.py`, `eqsheet.py`, `tabcmp.py`, `tabwords.py`, `textdiff.py`, `wraps.py`, `listmarks.py`; review helpers `reviewsheet.py`, `review_merge.py`; `outfile.py` (check output to `qa/out/`); `usage.py` (tokens per session and agent) |
 | `tools/validate.py` | Repository checks (see [Checks](#checks)) |
 | `docs/code-review.md` | Code review log: the last commit reviewed, cleanups done, open findings. Read it before a review and add an entry after |
 | `.github/` | CI, issue templates, pull request template |

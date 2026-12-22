@@ -10,6 +10,7 @@ Part of the pdf-to-word workflow. Read [`../WORKFLOW.md`](../WORKFLOW.md) sectio
 | `**8.7.2** Text…` | Unnamed clause (bold number at the start of the paragraph) |
 | (plain text) | Paragraph |
 | `> …`, `>> …`, `>>> …` | Indented paragraph, level 1/2/3 (symbol explanations, lists) |
+| `− …`, `– …`, `- …`, `• …`, `a) …`, `1) …` | List item with a hanging indent. The marker is printed exactly as typed: type the sign the page shows (the Symbol-font bullets of TCVN 5575:2024 print "−" U+2212, not "–" U+2013; [`lessons.md`](lessons.md)) |
 | `@C …` / `@R …` | Centered / right-aligned paragraph. A `@C` sub-caption under a figure stays on the page of the figure's legend and caption |
 | `@T a\tb\tc` | Line with tabs, stops at 2 and 7 cm (`t_tab_stops` in `standard.json`). `@T[3.5,9] a\tb\tc` sets the stops in cm for one line, e.g. when a long abbreviation passes the first stop |
 | `CAP Bảng 6 – …` / `CAP Hình F.2 – …` | Table/figure caption. "(tiếp theo)" or "(kết thúc)" joins it onto the previous table |
@@ -30,7 +31,7 @@ The Vietnamese keywords (`Bảng`, `Hình`, `Phụ lục`, `CHÚ DẪN`, `tiếp
 Inside a line:
 - `**bold**`, `*italic*`;
 - `\*` is a literal asterisk, e.g. `СНиП 2.01.07-85\*`;
-- `$W_{k}$`, `$h^{2}$`, `$\bar{α}$` are math symbols. Greek letters can be written directly or as `\gamma`.
+- `$W_{k}$`, `$h^{2}$`, `$\bar{α}$` are math symbols. Greek letters can be written directly or as `\gamma`. A subscript is printed as typed: write `$W_{k,t}$` where the page shows "k,t"; `_{k t}` stays "k t" (the build adds no comma). Consecutive groups are joined without adding anything: `_{a}_{b}` is `_{ab}`, `_{k t}_{,}` is `_{k,t}`.
 - Simple inline math (no `\frac`, `\sqrt`, `\bar`…) is set as text runs: letters italic, `\mathrm{max}`, `\text{tb}` and function names (`\sin`, `\arcsin`, `\min`…) upright. As Word's equation editor sets them, a relation sign on the baseline gets one space on each side, also after a subscript (`$a=b$` → "a = b", `$m_{ef}≤20$` → "mef ≤ 20"), and so does a binary `+ − ± ∓` between two operands (`$1,2-0,5β+0,3β^{2}$` → "1,2 − 0,5β + 0,3β²"); a sign at the start, after `(`, a relation or a comma stays glued (`$x = -1$` → "x = −1"). `-` is a minus sign "−", as in display equations. `\ ` is a space and `\,` a thin space.
 - `\text{…}` keeps its spaces in display equations too (`\text{trong đó}`).
 - A superscript or subscript written right after a word (`thử${}^{1)}$`, a footnote mark) stays on the word; only a letter without an accent is taken into the math (`x${}_{y}$` is set as `$x_{y}$`).

@@ -25,6 +25,7 @@ Run the full set of checks (`venv/bin/python qa/gate.py 5` runs them all except 
 | Spacing | `venv/bin/python qa/spacing.py out_f.docx` | `glued: 0`, or every line left checked by eye and listed under `gate_accept` `spacing` (for example a symbol times a variable, `R_bt b`). Lines with `[relation]`, `[paren]`, `[symbol]`, `[dash]` come from spacing rules: a relation sign without spaces, a word glued to "(" or ")", a word glued to a symbol or a prime, a dash glued to a word ("−theo"). Fix them in `src.txt` where the source image shows a space; a sweep for the same pattern (`scripts/sweep.py`) usually finds more |
 | Characters | `venv/bin/python qa/charset.py out_f.docx` | `suspects: 0`, or every line left checked by eye and listed under `gate_accept` `charset` (as in phase 1) |
 | Structure | `venv/bin/python qa/structure.py out_f.docx` | `differences 0` |
+| List markers | `venv/bin/python qa/listmarks.py out_f.docx` | `differences: 0`: every list item of `src.txt` keeps its marker ("−" is not "–"); `textdiff.py` does not compare them |
 | Unjoined lines | `venv/bin/python qa/wraps.py` | `unjoined: 0`, or each pair checked and listed under `gate_accept` `wraps` (as in phase 1) |
 | Equations | `qa/eqsheet.py out.pdf`, `qa/greek.py out.pdf` | As in phase 2 |
 | Tables | `qa/tabcmp.py out_f.docx`, `qa/tabwords.py out_f.docx` | As in phase 3 |
