@@ -26,6 +26,10 @@ def fix_subs(t):
     while prev != t:
         prev = t
         t = re.sub(r"_\{([^{}]*)\}_\{([^{}]*)\}", merge, t)
+    # The text layer gives "2⋅10^{−6}" as "2", then "10⋅" and the exponent: "2 $10⋅^{−6}$". Put the
+    # dot back between the 2 and the 10 so that src.txt shows what the page prints, where it can be
+    # checked (sweep.py does the same on a work folder made before this rule moved here).
+    t = re.sub(r"(\d+(?:,\d+)?) \$10⋅\^\{([^{}]*)\}\$", r"$\1⋅10^{\2}$", t)
     return t
 
 

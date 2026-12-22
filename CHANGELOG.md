@@ -17,6 +17,8 @@ Each release has an optional one-line summary, then its changes under **Added** 
 - `qa/greekctx.py` reads the pages and lane part that `qa/greek.py` counts (from `first_body_page`, in a lane only its own part) instead of skipping a fixed 5 pages of the whole PDF.
 - `qa/gate.py` 2–6 report the missing files instead of stopping with a `ValueError` in a folder with none of `ex/src.txt`, `ex/eqs.txt` and `standard.json`.
 - `scripts/build.py` no longer changes source text silently: a list item typed with "−" or "-" in `src.txt` keeps that marker instead of being printed with "–" (278 items in TCVN 5575:2024, where the page prints the Symbol-font minus), and a subscript `_{k t}` is no longer printed "k,t" with a comma `src.txt` does not have. Gate 5 checks the list markers with the new `qa/listmarks.py`, since `textdiff.py` compares words and numbers only. Rebuilding a work folder changes those markers in the Word file.
+- `qa/gate.py` works on Windows without `PYTHONUTF8=1`: it starts each check with UTF-8 output and reads it as UTF-8, and writes UTF-8 to a console with a legacy code page. Before, a check that printed Vietnamese or Greek (charset, unjoined lines) stopped with `UnicodeEncodeError` and the gate showed FAIL with an empty detail.
+- `scripts/build.py` no longer rewrites "2 $10⋅^{−6}$" into "$2⋅10^{−6}$" silently (it moved a sign and dropped a space, and nothing reported it). `scripts/clean.py` makes that repair, so `ex/src.txt` shows it; the build prints a `WARN` for the old form still in `src.txt` or `tables.json` (a table cell, a work folder made before), which `sweep.py` repairs.
 
 ## 3.0.0 – 2026-12-18
 

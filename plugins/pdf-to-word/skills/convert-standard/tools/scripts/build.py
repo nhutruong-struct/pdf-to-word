@@ -168,9 +168,22 @@ def fix_subs(t):
     while prev != t:
         prev = t
         t = re.sub(r"\^\{([^{}]*)\}\^\{([^{}]*)\}", r"^{\1\2}", t)
-    # "2 $10⋅^{−6}$" -> "$2⋅10^{−6}$"
-    t = re.sub(r"(\d+(?:,\d+)?) \$10⋅\^\{([^{}]*)\}\$", r"$\1⋅10^{\2}$", t)
     return t
+
+
+# "2 $10⋅^{−6}$" is the text layer's order for "2⋅10^{−6}". clean.py repairs it in src.txt, where it
+# can be checked; the build no longer moves the sign and drops the space itself, and says so here.
+OLD_10N = re.compile(r"\d+(?:,\d+)? \$10⋅\^\{[^{}]*\}\$")
+_warned = set()
+
+
+def warn_10n(t):
+    for m in OLD_10N.finditer(t):
+        if m.group(0) not in _warned:
+            _warned.add(m.group(0))
+            print(f"WARN not repaired: {m.group(0)!r} (src.txt or tables.json); sweep.py "
+                  r"'(\d+(?:,\d+)?) \$10⋅\^\{([^{}]*)\}\$' '$\1⋅10^{\2}$' lists it, checked against the page",
+                  file=sys.stderr)
 
 
 GLUE_SPLIT = {"Khôngđược": "Không được", "Loạimái": "Loại mái", "Sửdụng": "Sử dụng", "bằngnội": "bằng nội",
@@ -256,6 +269,7 @@ PULL = r"[^\sÀ-ÖØ-öø-ɏḀ-ỿ]"   # a character a script may pull into mat
 
 
 def spacing_rules(t):
+    warn_10n(t)
     t = fix_subs(t)
     t = GLUE_RE.sub(lambda m: GLUE_SPLIT[m.group(1)], t)
     t = re.sub(r"(?<=[A-Za-zÀ-ỹđ])\*\*\(", "** (", t)

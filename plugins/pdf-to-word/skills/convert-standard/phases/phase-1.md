@@ -18,7 +18,7 @@ venv/bin/python scripts/clean.py ex/draft.md ex/src.txt
   - `ex/img/`: figure images.
 
   After the page numbers it prints, one per line, what it left out: hidden text (`hidden text dropped`), chart labels, uncaptioned tables it rejected and tables it could not read. Check each against the PDF, and put back in `ex/src.txt` any text the page does show.
-- `clean.py` detects headings, joins paragraphs across pages, merges subscripts and tags each line's type.
+- `clean.py` detects headings, joins paragraphs across pages, merges subscripts, puts the dot back in "2⋅10^{−6}" (the text layer gives "2 $10⋅^{−6}$"; `build.py` no longer does it, and warns when it still finds the old form in `src.txt` or `tables.json`: `sweep.py` repairs it there) and tags each line's type.
 
 Then edit `ex/src.txt` with the syntax in `../reference/src-syntax.md` until it matches the PDF:
 - headings, lists, notes, terms, the list of symbols; a list marker is printed as typed, so it must be the sign the page shows ("−", "–", "-", "•");

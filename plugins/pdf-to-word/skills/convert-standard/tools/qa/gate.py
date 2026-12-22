@@ -20,6 +20,12 @@ ACCEPTED = an exception listed with its reason in standard.json "gate_accept" (c
 """
 import ast, json, os, re, subprocess, sys
 
+# The gate prints Vietnamese and Greek: on Windows the console and pipes default to a legacy code
+# page (cp1252), where print() stops with UnicodeEncodeError. Write UTF-8 whatever the console is.
+for _s in (sys.stdout, sys.stderr):
+    if hasattr(_s, "reconfigure"):
+        _s.reconfigure(encoding="utf-8", errors="replace")
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 import stdcfg  # noqa: E402
@@ -50,10 +56,17 @@ def check(name, status, detail=""):
     print(f"  ... {len(rest) - SHOW} more lines in {more}")
 
 
+def child(*args):
+    """Run a Python tool and return (exit code, stdout + stderr). The child writes UTF-8 whatever
+    the Windows code page is (PYTHONUTF8=1, as setup.sh sets it) and the parent reads UTF-8."""
+    p = subprocess.run([PY, *args], cwd=ROOT, capture_output=True, encoding="utf-8", errors="replace",
+                       env={**os.environ, "PYTHONUTF8": "1"})
+    return p.returncode, (p.stdout or "") + (p.stderr or "")
+
+
 def run(*args):
     """Run a check script with --all (the gate parses its full output; it also writes qa/out/)."""
-    p = subprocess.run([PY, *args, "--all"], cwd=ROOT, capture_output=True, text=True)
-    return p.returncode, (p.stdout or "") + (p.stderr or "")
+    return child(*args, "--all")
 
 
 def path(name):
@@ -192,8 +205,7 @@ def where():
 def gate_structure(docx):
     if not need(docx):
         return
-    p = subprocess.run([PY, "qa/structure.py", docx], cwd=ROOT, capture_output=True, text=True)
-    out = (p.stdout or "") + (p.stderr or "")
+    _, out = child("qa/structure.py", docx)
     accept = CFG.get("gate_accept", {}).get("structure", {})
     for kind in ("Clause numbers", "Captions"):
         m = re.search(kind + r": source (\d+), docx (\d+), differences (\d+)\n((?:  .*\n?)*)", out)
