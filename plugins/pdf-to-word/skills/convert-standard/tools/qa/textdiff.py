@@ -25,7 +25,7 @@ CFG = stdcfg.load()
 import outfile  # full output to qa/out/textdiff.txt; --all prints it all
 outfile.capture("textdiff", lambda l: l.startswith("REVIEW"), lambda l: l.startswith("groups "))
 OUT = sys.argv[1]
-R = json.load(open(S + 'ex/rects.json'))
+R = json.load(open(S + 'ex/rects.json', encoding='utf-8'))
 src = fitz.open(S + 'src.pdf')
 TOK = re.compile(r"\d+(?:,\d+)*|[A-Za-zÀ-ỹđĐ]+")
 
@@ -104,7 +104,7 @@ for el in body.iterchildren():
         if started:
             for w in toks(txt):
                 otoks.append(w); oloc.append(txt[:60])
-json.dump({'s': stoks, 'sl': sloc, 'o': otoks, 'ol': oloc, 'lo': LO, 'hi': HI}, open(S + 'qa/toks.json', 'w'), ensure_ascii=False)
+json.dump({'s': stoks, 'sl': sloc, 'o': otoks, 'ol': oloc, 'lo': LO, 'hi': HI}, open(S + 'qa/toks.json', 'w', encoding='utf-8'), ensure_ascii=False)
 print(HI - LO, len(otoks))
 sm = difflib.SequenceMatcher(None, stoks[LO:HI], otoks, autojunk=False)
 # Group hunks closer than GAP tokens; a group whose letters are the same multiset on both sides

@@ -2,7 +2,7 @@ import os
 import fitz, re, sys, unicodedata
 import docx
 S = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + '/'
-exec(open(S + 'qa/greek.py').read().split("src = fitz.open")[0].replace("sys.argv[1]", "''"))
+exec(open(S + 'qa/greek.py', encoding='utf-8').read().split("src = fitz.open")[0].replace("sys.argv[1]", "''"))
 W = '{http://schemas.openxmlformats.org/wordprocessingml/2006/main}'
 M = '{http://schemas.openxmlformats.org/officeDocument/2006/math}'
 d = docx.Document(os.path.join(S, sys.argv[1]))

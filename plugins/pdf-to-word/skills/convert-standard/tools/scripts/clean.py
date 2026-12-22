@@ -1,7 +1,7 @@
 """draft.md -> src.txt : headings, cross-page joins, subscript fixes."""
 import re, sys
 
-lines = open(sys.argv[1]).read().split("\n")
+lines = open(sys.argv[1], encoding="utf-8").read().split("\n")
 out = []
 page = 0
 first_on_page = False
@@ -93,4 +93,4 @@ for raw in lines:
         first_on_page = False
         out.append(raw)
 
-open(sys.argv[2], "w").write("\n".join(out) + "\n")
+open(sys.argv[2], "w", encoding="utf-8").write("\n".join(out) + "\n")

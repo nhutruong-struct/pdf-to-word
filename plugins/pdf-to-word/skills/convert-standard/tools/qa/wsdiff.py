@@ -86,7 +86,7 @@ def add_line(toks, line):
 
 
 def source_tokens():
-    rects = json.load(open(os.path.join(S, "ex/rects.json")))
+    rects = json.load(open(os.path.join(S, "ex/rects.json"), encoding="utf-8"))
     src_txt = open(os.path.join(S, "ex/src.txt"), encoding="utf-8").read()
     figs = set(re.findall(r"^@FIG (\S+)", src_txt, re.M)) | set(re.findall(r"\{img (\S+)", src_txt))
     excl, eqr = {}, {}

@@ -16,7 +16,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(
 import stdcfg
 CFG = stdcfg.load()
 SYM = dict(zip("abgdezhqiklmnxprstufcywjJDFGLPQSWY", "αβγδεζηθικλμνξπρστυφχψωϕϑΔΦΓΛΠΘΣΩΨ"))
-R = json.load(open(S + 'ex/rects.json'))
+R = json.load(open(S + 'ex/rects.json', encoding='utf-8'))
 excl = {}
 for n, (pno, *r) in R.items():
     if n.startswith('p') and re.match(r'p\d+_\d+$', n):
@@ -53,4 +53,4 @@ if {'φ', 'ϕ'} & (set(scount) | set(oc)):
     print('φ+ϕ', scount['φ'] + scount['ϕ'], oc['φ'] + oc['ϕ'],
           '(check the shape of each on the eqsheet images, not the code point)')
 print('note: whole-document counts; letters inside equations are confirmed on the eqsheet images')
-json.dump({k: dict(v) for k, v in sc.items()}, open(S + 'qa/greek_src.json', 'w'), ensure_ascii=False)
+json.dump({k: dict(v) for k, v in sc.items()}, open(S + 'qa/greek_src.json', 'w', encoding='utf-8'), ensure_ascii=False)

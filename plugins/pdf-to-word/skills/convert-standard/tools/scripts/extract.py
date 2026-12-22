@@ -6,7 +6,7 @@ S = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = sys.argv[1]
 OUT = sys.argv[2]
 os.makedirs(OUT + "/img", exist_ok=True)
-src_code = open(S + "/scripts/conv.py").read().rsplit("\nmain()", 1)[0]
+src_code = open(S + "/scripts/conv.py", encoding="utf-8").read().rsplit("\nmain()", 1)[0]
 sys.argv = ["conv", SRC, "/dev/null"]
 G = {"__name__": "convmod"}
 exec(compile(src_code, "conv.py", "exec"), G)
@@ -267,9 +267,9 @@ def main():
                 md.append(f"@TABLE {tj['id']}")
         flush()
         print(pno, file=sys.stderr, end=" ")
-    open(OUT + "/draft.md", "w").write("\n".join(md) + "\n")
-    json.dump(RECTS, open(OUT + "/rects.json", "w"))
-    json.dump(tables, open(OUT + "/tables.json", "w"), ensure_ascii=False, indent=1)
+    open(OUT + "/draft.md", "w", encoding="utf-8").write("\n".join(md) + "\n")
+    json.dump(RECTS, open(OUT + "/rects.json", "w", encoding="utf-8"))
+    json.dump(tables, open(OUT + "/tables.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
 
 main()

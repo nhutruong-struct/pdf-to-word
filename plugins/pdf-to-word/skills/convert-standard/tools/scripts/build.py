@@ -1323,7 +1323,7 @@ def load_eqs():
     eqs = {}
     if not os.path.exists(f"{EX}/eqs.txt"):  # phase 1 builds before any equation is typed
         return eqs
-    for line in open(f"{EX}/eqs.txt"):
+    for line in open(f"{EX}/eqs.txt", encoding="utf-8"):
         if not line.strip() or line.startswith("#"):
             continue
         name, num, tex = [x.strip() for x in line.split("|", 2)]
@@ -1404,8 +1404,8 @@ CLAUSE_RE = re.compile(r"^\*\*((?:\d+|[A-Z])(?:\.\d+)+)\*\*\s*(.*)$")
 
 def main():
     eqs = load_eqs()
-    tables = json.load(open(f"{EX}/tables.json"))
-    src = [l.rstrip("\n") for l in open(f"{EX}/src.txt")]
+    tables = json.load(open(f"{EX}/tables.json", encoding="utf-8"))
+    src = [l.rstrip("\n") for l in open(f"{EX}/src.txt", encoding="utf-8")]
     # pass 1: items
     items = []
     for line in src:

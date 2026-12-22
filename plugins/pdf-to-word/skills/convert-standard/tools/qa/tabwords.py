@@ -19,7 +19,7 @@ def is_dash_caption(s):
 # ---- source
 src = fitz.open(S + 'src.pdf')
 import json as _j
-_R = _j.load(open(S + 'ex/rects.json'))
+_R = _j.load(open(S + 'ex/rects.json', encoding='utf-8'))
 FIGR = collections.defaultdict(list)
 for _n, (_p, *_r) in _R.items():
     FIGR[_p].append(fitz.Rect(_r))
