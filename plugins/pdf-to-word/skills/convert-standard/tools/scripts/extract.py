@@ -3,7 +3,7 @@ import json, os, re, sys, statistics
 import fitz
 from subfix import fix_ten_power
 
-S =os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+S = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = sys.argv[1]
 OUT = sys.argv[2]
 os.makedirs(OUT + "/img", exist_ok=True)

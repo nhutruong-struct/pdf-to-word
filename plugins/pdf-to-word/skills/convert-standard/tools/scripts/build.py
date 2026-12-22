@@ -21,7 +21,7 @@ OUT = sys.argv[1]
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts"))
 import stdcfg
 from subfix import OLD_10N
-CFG =stdcfg.load()
+CFG = stdcfg.load()
 
 FONT = "Times New Roman"
 BODY = 12
