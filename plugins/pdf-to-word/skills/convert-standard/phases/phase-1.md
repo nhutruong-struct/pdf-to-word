@@ -1,4 +1,4 @@
-# Phase 1. Extraction and structure — Sonnet 5.5, high
+# Phase 1. Extraction and structure — Sonnet, high
 
 Part of the pdf-to-word workflow. Read [`../WORKFLOW.md`](../WORKFLOW.md) sections 1–3 first.
 Also needed: `../reference/src-syntax.md`, `../reference/standard-json.md` (`glue_split`, `gate_accept`); in `../reference/lessons.md` the lessons on lost spaces and look-alike letters.

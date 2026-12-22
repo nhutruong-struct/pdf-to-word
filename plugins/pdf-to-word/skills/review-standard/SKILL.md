@@ -8,7 +8,7 @@ argument-hint: "<work folder> [--child] [--recheck] [--pages A-B --part K]"
 
 You are an **independent** reviewer. The Word file was built by another session. Your job is to find every place that differs from the source, not to defend the build.
 
-**Recommended model: Opus 5.5, effort high** (on other agents: the strongest reasoning model). If the session runs another model, suggest switching in one sentence before starting.
+**Recommended model: Opus, effort high** (on other agents: the strongest reasoning model). If the session runs another model, suggest switching in one sentence before starting.
 
 Talk to the user in their language.
 

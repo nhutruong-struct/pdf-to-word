@@ -41,10 +41,10 @@ Talk to the user in their language (the source standards are usually Vietnamese)
    - The argument is a PDF with no work folder yet: this is phase 0. Propose a work folder next to the PDF named `<file name> - work`, and ask the user if they have not said.
    - The argument is a work folder, or the current folder has `HANDOFF.md`: read `HANDOFF.md` and take the first unfinished phase. A work folder from plugin 2.7 or earlier numbers its phases 0, 1, 2, 3a, 3b, 4a, 4b, 5, 6: read them as 0, 1, 2, 3, 4, 5, 6, 7, 8 (the `Work` column of its status table says which is which).
 2. **Say which model and effort to use for that phase**, per the table in section 1 of WORKFLOW.md:
-   - phase 0: Sonnet 5.5 / medium;
-   - phases 1, 4 (figures) and 5 (build, automatic checks): Sonnet 5.5 / high;
-   - phases 2 (equations), 3 (tables) and 6 (`REVIEW` lines): Opus 5.5 / high;
-   - phase 8: Sonnet 5.5 / low.
+   - phase 0: Sonnet / medium;
+   - phases 1, 4 (figures) and 5 (build, automatic checks): Sonnet / high;
+   - phases 2 (equations), 3 (tables) and 6 (`REVIEW` lines): Opus / high;
+   - phase 8: Sonnet / low.
 
    If the session runs something else, suggest switching in one sentence, then continue with whatever the user chooses. On other agents, use the equivalent tier (strongest reasoning model for phases 2, 3 and 6).
 3. **Phase 0:** run:
@@ -66,7 +66,7 @@ Talk to the user in their language (the source standards are usually Vietnamese)
    - recommend a **new session** for it.
 
    Phases 0+1 and 2+3+4 may share a session for a short standard (under 40 pages). For a long one (over about 80 pages), run phases 2, 3, 4 and 6 in sessions of about 60 pages each (WORKFLOW.md section 1).
-6. **After phase 6:** do not review your own work. Tell the user to open a new session with Opus 5.5 / high and run `/pdf-to-word:review-standard <work folder>` (on Codex: the `review-standard` skill in a new session).
+6. **After phase 6:** do not review your own work. Tell the user to open a new session with Opus / high and run `/pdf-to-word:review-standard <work folder>` (on Codex: the `review-standard` skill in a new session).
 7. **Phase 8** (only after the user has approved the review report, or, in a Coordinator run, after the review is clean and the `## Run decisions` policy has been applied): copy the files into the standards library as in `phases/phase-8.md`, then run `zip -d '<file>.docx' '*/'`.
    - Never overwrite an existing file without asking.
    - Back up the old file before replacing it.

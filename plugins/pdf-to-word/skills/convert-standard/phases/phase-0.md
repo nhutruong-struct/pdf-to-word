@@ -1,4 +1,4 @@
-# Phase 0. Prepare — Sonnet 5.5, medium
+# Phase 0. Prepare — Sonnet, medium
 
 Part of the pdf-to-word workflow. Read [`../WORKFLOW.md`](../WORKFLOW.md) sections 1–3 first.
 Also needed: `../reference/standard-json.md`; lesson "Measure the page geometry in phase 0" in `../reference/lessons.md`.

@@ -1,4 +1,4 @@
-# Phase 2. Equations — Opus 5.5, high
+# Phase 2. Equations — Opus, high
 
 Part of the pdf-to-word workflow. Read [`../WORKFLOW.md`](../WORKFLOW.md) sections 1–3 first.
 Also needed: `../reference/src-syntax.md` (`@EQ`, `@MATH`); in `../reference/lessons.md` the lessons on equation numbers and "Equations: pick the LaTeX that gives the right OMML".
