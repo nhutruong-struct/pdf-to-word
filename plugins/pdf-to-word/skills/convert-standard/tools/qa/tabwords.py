@@ -1,7 +1,14 @@
+"""Table words: the words in each source table (src.pdf) against the same table in the docx.
+
+usage: tabwords.py out_f.docx [key,key...]
+Prints one OK or DIFF line per table key with the word counts and the words missing from or
+extra in the docx.  With table keys it also prints their source text.  Words with Greek letters
+are left out, and a table area that lies mostly inside a figure rect of ex/rects.json is not read.
+"""
 import os
 import fitz, re, sys, collections, unicodedata
 import docx
-S = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + '/'
+S =os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + '/'
 sys.path.insert(0, S + 'scripts')
 import stdcfg  # first_body_page; in a lane (lane.json) only the lane's part of src.pdf is read
 CFG = stdcfg.load()
