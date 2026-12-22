@@ -7,7 +7,6 @@ import io
 import re
 import sys
 import statistics
-from copy import deepcopy
 
 import fitz
 import docx
@@ -26,12 +25,10 @@ if len(sys.argv) > 3:
 PAGE_W, PAGE_H = 595.3, 842.0
 INSIDE, OUTSIDE = 56.7, 42.6
 COL_LEFT, COL_RIGHT = 42.6, PAGE_W - 41.6
-WPJ = False
 import os
 MARK = os.environ.get("MARK") == "1"
 SLACK = 1.0  # source Word compressed justified spaces slightly; give lines room
 TOP, BOTTOM = 50.0, 40.0
-TEXT_W = PAGE_W - INSIDE - OUTSIDE
 import stdcfg  # scripts/ is on sys.path whether conv.py runs alone or is exec'd by extract.py
 _CFG = stdcfg.load()
 HEADER_Y, FOOTER_Y = float(_CFG["header_y"]), float(_CFG["footer_y"])
@@ -304,9 +301,7 @@ def table_has_art(r, drawings, page):
 
 
 def is_textlike(ln):
-    words = re.findall(r"[a-zà-ỹđ]{2,}", ln.text.lower())
-    viet = [w for w in words if len(w) >= 2]
-    return len(viet) >= 4
+    return len(re.findall(r"[a-zà-ỹđ]{2,}", ln.text.lower())) >= 4
 
 
 GLYPH_FIX = {148: "≤", 149: "≥", 194: "·"}  # Arial glyphs whose ToUnicode maps to space
@@ -534,7 +529,7 @@ def analyse(page, pno):
         regions = out
     figs, smalls, rules = [], [], []
     for r in regions:
-        if r.height < 3.0 and r.width > 200 and not any(min(r.y1, ln.y1) > max(r.y0, ln.y0) for ln in []):
+        if r.height < 3.0 and r.width > 200:
             rules.append(r)
         elif r.height < 3.0 or (r.width < 30 and r.height < 30 and not any(r.intersects(i) for i in imgs)):
             smalls.append(r)  # rules, fraction bars, underlines, tiny marks
@@ -854,9 +849,8 @@ def para_format(p, lines, left, right, pitch, space_before, cell=False):
         pf.left_indent = Pt(round(ind_left + base, 1))
     if abs(ind_first - ind_left) > 0.5:
         pf.first_line_indent = Pt(round(ind_first - ind_left, 1))
-    if len(lines) > 1 or (WPJ and not cell and x1s[0] > right - 60):
+    if len(lines) > 1:
         p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
-        # justified paragraphs whose last line is full stay justified; fine
     else:
         p.alignment = WD_ALIGN_PARAGRAPH.LEFT
     return ind_left
@@ -928,13 +922,6 @@ def set_cell_borders(cell, edges):
             e.set(qn("w:val"), "nil")
         b.append(e)
     tcPr.append(b)
-
-
-def set_cell_valign(cell, val):
-    tcPr = cell._tc.get_or_add_tcPr()
-    v = OxmlElement("w:vAlign")
-    v.set(qn("w:val"), val)
-    tcPr.append(v)
 
 
 def emit_table(doc, el, margin_left):
@@ -1037,7 +1024,6 @@ def emit_table(doc, el, margin_left):
             sb = max(0, top - cur)
             p, pitch = emit_paragraph(cell, pl, lft, rgt, sb, cell=True, first_para=p0 if k == 0 else None)
             cur = max(cur, top) + pitch * len(pl)
-        # tighten pitch for cell paragraphs to avoid row growth
     # continuation cells of vertical merges keep an empty paragraph: make it 1 pt so thin rows stay thin
     for tc in t._tbl.iter(qn("w:tc")):
         tcPr = tc.find(qn("w:tcPr"))
@@ -1173,14 +1159,7 @@ def main():
     st.paragraph_format.line_spacing = 1.0
     # settings: odd/even headers, mirror margins
     settings = doc.settings.element
-    for tag in ("w:evenAndOddHeaders",):
-        e = OxmlElement(tag); settings.insert(0, e)
-    if WPJ:
-        compat = settings.find(qn("w:compat"))
-        if compat is None:
-            compat = OxmlElement("w:compat"); settings.append(compat)
-        wpj = OxmlElement("w:wpJustification")
-        compat.insert(0, wpj)
+    settings.insert(0, OxmlElement("w:evenAndOddHeaders"))
 
     # body element order: first section = cover
     sec = doc.sections[0]
@@ -1246,7 +1225,6 @@ def main():
                 sb = top - cursor
                 p, pitch = emit_paragraph(doc, pl, left, right, sb)
                 last_par = p
-                cursor = max(cursor, top) + pitch * len(pl) if sb >= 0 else cursor + pitch * len(pl)
                 cursor = pl[-1].base - BOX_RATIO * pitch + pitch
             pending_lines = []
 

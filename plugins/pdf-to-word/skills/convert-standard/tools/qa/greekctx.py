@@ -1,8 +1,8 @@
 import os
-import fitz, json, re, sys, unicodedata
+import fitz, re, sys, unicodedata
 import docx
 S = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + '/'
-exec(open(S + 'qa/greek.py').read().split("src = fitz.open")[0].replace("sys.argv[1]", "''"))
+exec(open(S + 'qa/greek.py', encoding='utf-8').read().split("src = fitz.open")[0].replace("sys.argv[1]", "''"))
 W = '{http://schemas.openxmlformats.org/wordprocessingml/2006/main}'
 M = '{http://schemas.openxmlformats.org/officeDocument/2006/math}'
 d = docx.Document(os.path.join(S, sys.argv[1]))
@@ -15,9 +15,10 @@ outw = re.sub(r"[^a-zà-ỹđ0-9Ͱ-Ͽ]+", " ", out)
 src = fitz.open(S + 'src.pdf')
 miss = 0; tot = 0
 for i, p in enumerate(src):
-    if i < 5: continue
+    if i + 1 < CFG["first_body_page"] or not stdcfg.lane_has_page(i + 1): continue   # the pages greek.py counts
     for b in p.get_text('dict')['blocks']:
         for l in b.get('lines', []):
+            if not stdcfg.in_lane(i + 1, l['bbox'][1]): continue
             t = unicodedata.normalize('NFC', ''.join(greekify(sp) for sp in l['spans'])).lower().replace('ϕ', 'φ')
             t = re.sub(r"[^a-zà-ỹđ0-9Ͱ-Ͽ]+", " ", t)
             ws = t.split()

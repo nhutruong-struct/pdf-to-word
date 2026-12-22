@@ -502,7 +502,7 @@ def gate_page_geometry():
 
 
 def stale():
-    newest = max(os.path.getmtime(path(f)) for f in ("ex/src.txt", "ex/eqs.txt", "standard.json") if os.path.exists(path(f)))
+    newest = max((os.path.getmtime(path(f)) for f in ("ex/src.txt", "ex/eqs.txt", "standard.json") if os.path.exists(path(f))), default=0)
     for f in ("out_f.docx", "out.pdf"):
         if os.path.exists(path(f)) and os.path.getmtime(path(f)) < newest:
             check(f"{f} up to date", "FAIL", "older than ex/ or standard.json: rebuild and finalize")

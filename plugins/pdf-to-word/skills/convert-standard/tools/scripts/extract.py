@@ -6,7 +6,7 @@ S = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = sys.argv[1]
 OUT = sys.argv[2]
 os.makedirs(OUT + "/img", exist_ok=True)
-src_code = open(S + "/scripts/conv.py").read().rsplit("\nmain()", 1)[0]
+src_code = open(S + "/scripts/conv.py", encoding="utf-8").read().rsplit("\nmain()", 1)[0]
 sys.argv = ["conv", SRC, "/dev/null"]
 G = {"__name__": "convmod"}
 exec(compile(src_code, "conv.py", "exec"), G)
@@ -99,7 +99,7 @@ def para_markup(pl):
 
 
 def table_json(el, pno, k):
-    r, cells = el.rect, el.cells
+    cells = el.cells
     xs = cluster_vals([c.x0 for c in cells] + [c.x1 for c in cells])
     ys = cluster_vals([c.y0 for c in cells] + [c.y1 for c in cells])
 
@@ -180,7 +180,6 @@ def table_json(el, pno, k):
                 continue
             cuts.append(cut)
     newys = sorted(set(ys) | set(cuts))
-    virt = set(cuts)
     rows = []
     for c in out_cells:
         y0, y1 = ys[c["r0"]], ys[c["r1"]]
@@ -250,7 +249,7 @@ def main():
             if el.kind == "image":
                 ik += 1
                 name = f"p{pno}_{ik}"
-                pix = page.get_pixmap(dpi=300 if el.dpi < 300 else 300, clip=el.rect)
+                pix = page.get_pixmap(dpi=300, clip=el.rect)
                 pix.save(f"{OUT}/img/{name}.png")
                 kind = "FIG" if el.dpi == G["DPI_FIG"] else "EQ"
                 if el.rect.height < 4:
@@ -268,9 +267,11 @@ def main():
                 md.append(f"@TABLE {tj['id']}")
         flush()
         print(pno, file=sys.stderr, end=" ")
-    open(OUT + "/draft.md", "w").write("\n".join(md) + "\n")
-    json.dump(RECTS, open(OUT + "/rects.json", "w"))
-    json.dump(tables, open(OUT + "/tables.json", "w"), ensure_ascii=False, indent=1)
+    open(OUT + "/draft.md", "w", encoding="utf-8").write("\n".join(md) + "\n")
+    json.dump(RECTS, open(OUT + "/rects.json", "w", encoding="utf-8"))
+    json.dump(tables, open(OUT + "/tables.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    if G["DEBUG"]:   # text conv.py's page analysis left out (hidden text, chart labels, rejected tables)
+        print("\n" + "\n".join(G["DEBUG"]), file=sys.stderr)
 
 
 main()

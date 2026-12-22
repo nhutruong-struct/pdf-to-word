@@ -187,10 +187,10 @@ def main():
         del args[i:i + 2]
     src = fitz.open(S + "src.pdf")
     out = fitz.open(os.path.join(S, args[0]))
-    rects = json.load(open(S + "ex/rects.json"))
+    rects = json.load(open(S + "ex/rects.json", encoding="utf-8"))
     extra = sorted(glob.glob(S + "qa/out/eq-rects*.json")) + extra
     for f in extra:
-        rects.update(json.load(open(os.path.join(S, f))))
+        rects.update(json.load(open(os.path.join(S, f), encoding="utf-8")))
     eqs = load_eqs(S + "ex/eqs.txt")
     items = display_items(eqs)
     hits = locate(out, items)

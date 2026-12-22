@@ -16,6 +16,8 @@ venv/bin/python scripts/clean.py ex/draft.md ex/src.txt
   - `ex/tables.json`: the cells of each table;
   - `ex/rects.json`: coordinates of figures and equations;
   - `ex/img/`: figure images.
+
+  After the page numbers it prints, one per line, what it left out: hidden text (`hidden text dropped`), chart labels, uncaptioned tables it rejected and tables it could not read. Check each against the PDF, and put back in `ex/src.txt` any text the page does show.
 - `clean.py` detects headings, joins paragraphs across pages, merges subscripts and tags each line's type.
 
 Then edit `ex/src.txt` with the syntax in `../reference/src-syntax.md` until it matches the PDF:

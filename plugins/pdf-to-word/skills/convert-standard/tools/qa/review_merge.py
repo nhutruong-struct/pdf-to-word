@@ -10,7 +10,7 @@ took a page range (review-standard --pages A-B --part k), and writes REVIEW_REPO
   under "### Part k (pages A–B)".
 Mechanical only: no row is changed or dropped, so the Coordinator may run it.  It overwrites
 REVIEW_REPORT.md only if that file is missing or was written by this script; rerun it after
-every re-check of a part.  Then run qa/gate.py 5.
+every re-check of a part.  Then run qa/gate.py 7.
 """
 import glob, os, re, sys
 

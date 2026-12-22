@@ -9,7 +9,7 @@ import latex2mathml.converter as l2m
 from lxml import etree
 from docx.enum.section import WD_SECTION
 from docx.enum.table import WD_TABLE_ALIGNMENT, WD_CELL_VERTICAL_ALIGNMENT
-from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK, WD_TAB_ALIGNMENT, WD_TAB_LEADER, WD_LINE_SPACING
+from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK, WD_TAB_ALIGNMENT, WD_TAB_LEADER
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Pt, Cm, RGBColor, Emu
@@ -198,11 +198,8 @@ def space_math(t):
     for i in range(1, len(parts), 2):
         m, after = parts[i], parts[i + 1]
         attach = re.match(r"\s*(\{\}|[_^'])", m) is not None
-        if attach:
-            pass
-        elif s and re.search(r"[A-Za-zÀ-ỹđĐ,;:]$", s):
-            s += " "      # a digit stays glued: "0,1$g$", "25$d$" are products as the page prints them
-        elif s and re.search(r"[A-Za-zÀ-ỹđĐ.,;:]\*{1,2}$", s):
+        # a digit stays glued: "0,1$g$", "25$d$" are products as the page prints them
+        if not attach and s and (re.search(r"[A-Za-zÀ-ỹđĐ,;:]$", s) or re.search(r"[A-Za-zÀ-ỹđĐ.,;:]\*{1,2}$", s)):
             s += " "
         s += "$" + m + "$"
         if after and re.match(r"\*{0,2}[A-Za-zÀ-ỹđĐ]", after):
@@ -512,12 +509,6 @@ def para_border(p, side, sz=8, color="000000", space=1):
     bdr.append(e)
 
 
-def para_shade(p, color):
-    pPr = p._p.get_or_add_pPr()
-    s = OxmlElement("w:shd"); s.set(qn("w:val"), "clear"); s.set(qn("w:color"), "auto"); s.set(qn("w:fill"), color)
-    pPr.append(s)
-
-
 # ------------------------------------------------------------------ document setup
 
 def setup_styles(doc):
@@ -627,7 +618,7 @@ def build_header_footer(sec, text_w=TEXT_W):
     fp = f.paragraphs[0]
     fp.alignment = WD_ALIGN_PARAGRAPH.CENTER
     fp.paragraph_format.space_after = Pt(0)
-    rr = add_field(fp, "PAGE", "1")
+    add_field(fp, "PAGE", "1")
     for r in fp.runs:
         r.font.size = Pt(10)
 
@@ -639,7 +630,6 @@ def build_cover(doc):
     setup_section(sec)
     sec.left_margin = sec.right_margin = Cm(2.0)
     sec.top_margin = Cm(1.5); sec.bottom_margin = Cm(1.5)
-    W = PAGE_W - Cm(4.0)
 
     def para(text="", size=12, bold=False, italic=False, align=WD_ALIGN_PARAGRAPH.CENTER, before=0, after=0, color=None):
         p = doc.add_paragraph()
@@ -711,9 +701,6 @@ def merge_continuations(items, tables):
                 out[-1] = ("TABLE", merged)
                 continue
             out[-1] = ("CAP", out[-1][1])
-        if it[0] == "CAPCONT":
-            out.append(it)
-            continue
         out.append(it)
     return [("CAP", x[1]) if x[0] == "CAPCONT" else x for x in out]
 
@@ -1083,15 +1070,6 @@ def autocrop(pix):
     return fitz.IRect(max(0, x0 - pad), max(0, y0 - pad), min(w, x1 + pad + 1), min(h, y1 + pad + 1))
 
 
-def figure_png(name):
-    pix = fitz.Pixmap(f"{EX}/img/{name}.png")
-    if pix.alpha:
-        pix = fitz.Pixmap(pix, 0)
-    r = autocrop(pix)
-    sub = fitz.Pixmap(pix, r) if hasattr(fitz.Pixmap, "__init__") else pix
-    return sub, r
-
-
 def crop_pixmap(pix, r):
     out = fitz.Pixmap(pix.colorspace, r, pix.alpha)
     out.copy(pix, r)
@@ -1104,7 +1082,7 @@ def add_figure(doc, name, max_w_pt=None, scale=1.0):
         pix = fitz.Pixmap(pix, 0)
     r = autocrop(pix)
     sub = crop_pixmap(pix, r)
-    sub.set_origin(0, 0) if hasattr(sub, "set_origin") else None
+    sub.set_origin(0, 0)
     data = sub.tobytes("png")
     w_pt = r.width * 72 / 300.0
     max_w = max_w_pt or TEXT_W_PT
@@ -1175,7 +1153,7 @@ def build_grid(doc, widths, rows, hdr):
                 if lead:
                     par.paragraph_format.left_indent = Cm(0.5)
                 if not add_cell_math(par, part.strip(), TABLE_PT):
-                    add_runs(par, part.strip(), size=TABLE_PT, bold=(r < hdr and False))
+                    add_runs(par, part.strip(), size=TABLE_PT)
     for row in tbl.rows:
         for cell in row.cells:
             set_cell_border(cell, top=True, bottom=True, left=True, right=True)
@@ -1345,7 +1323,7 @@ def load_eqs():
     eqs = {}
     if not os.path.exists(f"{EX}/eqs.txt"):  # phase 1 builds before any equation is typed
         return eqs
-    for line in open(f"{EX}/eqs.txt"):
+    for line in open(f"{EX}/eqs.txt", encoding="utf-8"):
         if not line.strip() or line.startswith("#"):
             continue
         name, num, tex = [x.strip() for x in line.split("|", 2)]
@@ -1426,8 +1404,8 @@ CLAUSE_RE = re.compile(r"^\*\*((?:\d+|[A-Z])(?:\.\d+)+)\*\*\s*(.*)$")
 
 def main():
     eqs = load_eqs()
-    tables = json.load(open(f"{EX}/tables.json"))
-    src = [l.rstrip("\n") for l in open(f"{EX}/src.txt")]
+    tables = json.load(open(f"{EX}/tables.json", encoding="utf-8"))
+    src = [l.rstrip("\n") for l in open(f"{EX}/src.txt", encoding="utf-8")]
     # pass 1: items
     items = []
     for line in src:
@@ -1488,7 +1466,7 @@ def main():
             continue
         if kind == "CAP":
             p = doc.add_paragraph(style=doc.styles["Caption TCVN"])
-            add_runs(p, val.replace("**", "") if False else val)
+            add_runs(p, val)
             nxt = items[i] if i < len(items) else (None, "")
             if nxt[0] == "TABLE" or str(nxt[1]).startswith(("@R ", "@GRID", "@TABLE")):
                 keep_next(p)
