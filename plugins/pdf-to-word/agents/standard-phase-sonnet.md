@@ -1,6 +1,6 @@
 ---
 name: standard-phase-sonnet
-description: Phase worker on Sonnet for the pdf-to-word workflow (phases 0 setup data, 1 extraction and structure, 4 figures, 5 build and automatic checks, 6 filing). Started by the coordinate-standard coordinator (desktop app or CLI) as a background agent; runs exactly one phase in the work folder it is given and ends with a PHASE REPORT.
+description: Phase worker on Sonnet for the pdf-to-word workflow (phases 0 setup data, 1 extraction and structure, 4 figures, 5 build and automatic checks, 8 filing). Started by the coordinate-standard coordinator (desktop app or CLI) as a background agent; runs exactly one phase in the work folder it is given and ends with a PHASE REPORT.
 model: sonnet
 effort: high
 tools: Bash, Read, Edit, Write, Glob, Grep

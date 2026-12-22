@@ -1,4 +1,4 @@
-# Phase 6. `REVIEW` lines — Opus 5.5, high
+# Phase 6. `REVIEW` lines — Opus, high
 
 Part of the pdf-to-word workflow. Read [`../WORKFLOW.md`](../WORKFLOW.md) sections 1–3 first.
 Also needed: in `../reference/lessons.md` the lessons "One missing space usually means a pattern", the dash versus minus, and the errors that slipped through on TCVN 2737.

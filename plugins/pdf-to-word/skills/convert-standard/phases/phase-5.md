@@ -1,4 +1,4 @@
-# Phase 5. Build and automatic checks — Sonnet 5.5, high
+# Phase 5. Build and automatic checks — Sonnet, high
 
 Part of the pdf-to-word workflow. Read [`../WORKFLOW.md`](../WORKFLOW.md) sections 1–3 first.
 Also needed: `../reference/src-syntax.md`, `../reference/standard-json.md`; in `../reference/lessons.md` the TCVN 5574 lessons on layout options, patch scripts, lost spaces, dashes and Word's folder access.
