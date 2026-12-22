@@ -20,7 +20,8 @@ SRCPDF = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + "/src.pdf
 OUT = sys.argv[1]
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts"))
 import stdcfg
-CFG = stdcfg.load()
+from subfix import OLD_10N
+CFG =stdcfg.load()
 
 FONT = "Times New Roman"
 BODY = 12
@@ -171,9 +172,9 @@ def fix_subs(t):
     return t
 
 
-# "2 $10⋅^{−6}$" is the text layer's order for "2⋅10^{−6}". clean.py repairs it in src.txt, where it
-# can be checked; the build no longer moves the sign and drops the space itself, and says so here.
-OLD_10N = re.compile(r"\d+(?:,\d+)? \$10⋅\^\{[^{}]*\}\$")
+# "2 $10⋅^{−6}$" is the text layer's order for "2⋅10^{−6}". extract.py and clean.py repair it in
+# tables.json and src.txt, where it can be checked (subfix.py); the build no longer moves the sign
+# and drops the space itself. Gate 5 fails on the old form; this warns while building.
 _warned = set()
 
 

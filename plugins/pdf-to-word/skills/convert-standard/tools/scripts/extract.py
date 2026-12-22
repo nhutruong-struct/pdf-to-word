@@ -1,8 +1,9 @@
 """Extract a structured draft (markup + tables + crops) from the PDF, reusing conv.py's page analysis."""
 import json, os, re, sys, statistics
 import fitz
+from subfix import fix_ten_power
 
-S = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+S =os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = sys.argv[1]
 OUT = sys.argv[2]
 os.makedirs(OUT + "/img", exist_ok=True)
@@ -157,7 +158,7 @@ def table_json(el, pno, k):
             al = "c" if max(mids) < 4 and (c.x1 - c.x0) > 20 and len(pl) < 4 else "l"
             if al == "l" and all(l.x1 > c.x1 - 6 for l in pl) and all(l.x0 > c.x0 + 8 for l in pl):
                 al = "r"
-            plist.append({"t": para_markup(pl), "y": round(min(l.bbox.y0 for l in pl), 1), "y1": round(max(l.bbox.y1 for l in pl), 1), "a": al,
+            plist.append({"t": fix_ten_power(para_markup(pl)), "y": round(min(l.bbox.y0 for l in pl), 1), "y1": round(max(l.bbox.y1 for l in pl), 1), "a": al,
                           "b": all(s.bold for l in pl for s in l.spans if s.text.strip())})
         out_cells.append({"r0": r0, "r1": r1, "c0": c0, "c1": c1, "paras": plist})
     tid = f"p{pno}t{k}"

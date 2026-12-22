@@ -8,6 +8,7 @@ first_on_page = False
 import os
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts"))
 import stdcfg
+from subfix import fix_ten_power
 CFG = stdcfg.load()
 SKIP_PAGES = set(CFG["skip_pages"])
 
@@ -26,11 +27,7 @@ def fix_subs(t):
     while prev != t:
         prev = t
         t = re.sub(r"_\{([^{}]*)\}_\{([^{}]*)\}", merge, t)
-    # The text layer gives "2⋅10^{−6}" as "2", then "10⋅" and the exponent: "2 $10⋅^{−6}$". Put the
-    # dot back between the 2 and the 10 so that src.txt shows what the page prints, where it can be
-    # checked (sweep.py does the same on a work folder made before this rule moved here).
-    t = re.sub(r"(\d+(?:,\d+)?) \$10⋅\^\{([^{}]*)\}\$", r"$\1⋅10^{\2}$", t)
-    return t
+    return fix_ten_power(t)   # "2 $10⋅^{−6}$" -> "$2⋅10^{−6}$", see subfix.py
 
 
 def space_math(t):

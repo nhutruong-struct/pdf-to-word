@@ -399,6 +399,31 @@ def gate_listmarks(docx):
           f"differences: {len(bad)}, items {items.group(1) if items else '?'}" + ("\n" + "\n".join(bad) if bad else ""))
 
 
+def gate_tenpower():
+    """The text layer's "2 $10⋅^{−6}$" (for "2⋅10^{−6}") left in ex/src.txt or ex/tables.json: extract.py
+    and clean.py repair it, but a work folder made before, a @GRID cell and a hand edit keep it."""
+    from subfix import OLD_10N
+    bad = []
+    if os.path.exists(path("ex/src.txt")):
+        for n, line in enumerate(open(path("ex/src.txt"), encoding="utf-8"), 1):
+            bad += [f"src.txt L{n}: {m.group(0)!r}" for m in OLD_10N.finditer(line)]
+    if os.path.exists(path("ex/tables.json")):
+        def walk(x, key):   # every paragraph text "t" of every cell, as sweep.py reads them
+            if isinstance(x, dict):
+                for k, v in x.items():
+                    if k == "t" and isinstance(v, str):
+                        bad.extend(f"tables.json {key}: {m.group(0)!r}" for m in OLD_10N.finditer(v))
+                    else:
+                        walk(v, key)
+            elif isinstance(x, list):
+                for v in x:
+                    walk(v, key)
+        for key, tj in json.load(open(path("ex/tables.json"), encoding="utf-8")).items():
+            walk(tj, key)
+    check("exponent 10^n order", "PASS" if not bad else "FAIL",
+          f"left: {len(bad)}" + ("; repair with scripts/sweep.py (see phase 5)\n" + "\n".join(bad) if bad else ""))
+
+
 def gate_wsdiff():
     """Spaces the build added or lost against the visible spaces of the source (qa/wsdiff.py)."""
     if not need("out.pdf"):
@@ -601,6 +626,7 @@ elif phase == "5":
     gate_structure("out_f.docx"); gate_equations(); gate_tables(); gate_figures(manual=False)
     if need("out_f.docx"):
         gate_spacing("out_f.docx"); gate_charset("out_f.docx"); gate_listmarks("out_f.docx")
+    gate_tenpower()
     gate_wraps(); gate_wsdiff()
     check("layout", "MANUAL", "side-by-side pages: borders, equation numbers, figures, blank pages")
 elif phase == "6":
