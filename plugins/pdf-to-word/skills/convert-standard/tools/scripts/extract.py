@@ -99,7 +99,7 @@ def para_markup(pl):
 
 
 def table_json(el, pno, k):
-    r, cells = el.rect, el.cells
+    cells = el.cells
     xs = cluster_vals([c.x0 for c in cells] + [c.x1 for c in cells])
     ys = cluster_vals([c.y0 for c in cells] + [c.y1 for c in cells])
 
@@ -180,7 +180,6 @@ def table_json(el, pno, k):
                 continue
             cuts.append(cut)
     newys = sorted(set(ys) | set(cuts))
-    virt = set(cuts)
     rows = []
     for c in out_cells:
         y0, y1 = ys[c["r0"]], ys[c["r1"]]

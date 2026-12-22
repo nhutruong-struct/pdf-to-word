@@ -1,5 +1,5 @@
 import os
-import fitz, json, re, sys, unicodedata
+import fitz, re, sys, unicodedata
 import docx
 S = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + '/'
 exec(open(S + 'qa/greek.py').read().split("src = fitz.open")[0].replace("sys.argv[1]", "''"))

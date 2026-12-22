@@ -11,7 +11,6 @@ shape the page shows may be the other one (reference/lessons.md, TCVN 10304:2025
 """
 import os
 import fitz, json, re, sys, collections, unicodedata
-import docx
 S = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + '/'
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts"))
 import stdcfg

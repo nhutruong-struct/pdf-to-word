@@ -9,7 +9,7 @@ import latex2mathml.converter as l2m
 from lxml import etree
 from docx.enum.section import WD_SECTION
 from docx.enum.table import WD_TABLE_ALIGNMENT, WD_CELL_VERTICAL_ALIGNMENT
-from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK, WD_TAB_ALIGNMENT, WD_TAB_LEADER, WD_LINE_SPACING
+from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK, WD_TAB_ALIGNMENT, WD_TAB_LEADER
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Pt, Cm, RGBColor, Emu
@@ -512,12 +512,6 @@ def para_border(p, side, sz=8, color="000000", space=1):
     bdr.append(e)
 
 
-def para_shade(p, color):
-    pPr = p._p.get_or_add_pPr()
-    s = OxmlElement("w:shd"); s.set(qn("w:val"), "clear"); s.set(qn("w:color"), "auto"); s.set(qn("w:fill"), color)
-    pPr.append(s)
-
-
 # ------------------------------------------------------------------ document setup
 
 def setup_styles(doc):
@@ -627,7 +621,7 @@ def build_header_footer(sec, text_w=TEXT_W):
     fp = f.paragraphs[0]
     fp.alignment = WD_ALIGN_PARAGRAPH.CENTER
     fp.paragraph_format.space_after = Pt(0)
-    rr = add_field(fp, "PAGE", "1")
+    add_field(fp, "PAGE", "1")
     for r in fp.runs:
         r.font.size = Pt(10)
 
@@ -639,7 +633,6 @@ def build_cover(doc):
     setup_section(sec)
     sec.left_margin = sec.right_margin = Cm(2.0)
     sec.top_margin = Cm(1.5); sec.bottom_margin = Cm(1.5)
-    W = PAGE_W - Cm(4.0)
 
     def para(text="", size=12, bold=False, italic=False, align=WD_ALIGN_PARAGRAPH.CENTER, before=0, after=0, color=None):
         p = doc.add_paragraph()
@@ -1081,15 +1074,6 @@ def autocrop(pix):
     x0, x1 = cols[0], cols[-1]
     pad = 8
     return fitz.IRect(max(0, x0 - pad), max(0, y0 - pad), min(w, x1 + pad + 1), min(h, y1 + pad + 1))
-
-
-def figure_png(name):
-    pix = fitz.Pixmap(f"{EX}/img/{name}.png")
-    if pix.alpha:
-        pix = fitz.Pixmap(pix, 0)
-    r = autocrop(pix)
-    sub = fitz.Pixmap(pix, r) if hasattr(fitz.Pixmap, "__init__") else pix
-    return sub, r
 
 
 def crop_pixmap(pix, r):

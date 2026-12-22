@@ -18,7 +18,6 @@ the same in the lane and in the whole document unless the hunk touches the lane'
 import os
 import fitz, json, re, sys, difflib, unicodedata
 import docx
-from docx.oxml.ns import qn
 S = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + '/'
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts"))
 import stdcfg

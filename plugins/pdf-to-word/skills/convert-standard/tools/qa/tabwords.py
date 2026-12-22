@@ -68,7 +68,6 @@ for k in sorted(set(sc) | set(oc), key=str):
     print(flag, k, 'src', sum(a.values()), 'out', sum(b.values()), '| missing', dict(miss), '| extra', dict(extra))
 
 if len(sys.argv) > 2:
-    import json
     # sequences for chosen keys
     seq_s = collections.defaultdict(list); cur = None
     for i, p in enumerate(src):

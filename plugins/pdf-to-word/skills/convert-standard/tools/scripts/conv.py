@@ -7,7 +7,6 @@ import io
 import re
 import sys
 import statistics
-from copy import deepcopy
 
 import fitz
 import docx
@@ -31,7 +30,6 @@ import os
 MARK = os.environ.get("MARK") == "1"
 SLACK = 1.0  # source Word compressed justified spaces slightly; give lines room
 TOP, BOTTOM = 50.0, 40.0
-TEXT_W = PAGE_W - INSIDE - OUTSIDE
 import stdcfg  # scripts/ is on sys.path whether conv.py runs alone or is exec'd by extract.py
 _CFG = stdcfg.load()
 HEADER_Y, FOOTER_Y = float(_CFG["header_y"]), float(_CFG["footer_y"])
@@ -928,13 +926,6 @@ def set_cell_borders(cell, edges):
             e.set(qn("w:val"), "nil")
         b.append(e)
     tcPr.append(b)
-
-
-def set_cell_valign(cell, val):
-    tcPr = cell._tc.get_or_add_tcPr()
-    v = OxmlElement("w:vAlign")
-    v.set(qn("w:val"), val)
-    tcPr.append(v)
 
 
 def emit_table(doc, el, margin_left):

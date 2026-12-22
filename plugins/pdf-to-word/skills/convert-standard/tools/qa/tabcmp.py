@@ -100,7 +100,6 @@ for w in warns:
 print(f'tables: {len(set(sc) | set(oc))}, OK {n_ok}, DIFF {len(set(sc) | set(oc)) - n_ok} (of them src 0, hand-typed @GRID: {n_grid})')
 
 if len(sys.argv) > 2:
-    import json
     # sequences for chosen keys
     seq_s = collections.defaultdict(list); cur = None
     for i, p in enumerate(src):
