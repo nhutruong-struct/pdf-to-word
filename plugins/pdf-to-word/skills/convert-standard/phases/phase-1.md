@@ -21,7 +21,7 @@ venv/bin/python scripts/clean.py ex/draft.md ex/src.txt
 - `clean.py` detects headings, joins paragraphs across pages, merges subscripts and tags each line's type.
 
 Then edit `ex/src.txt` with the syntax in `../reference/src-syntax.md` until it matches the PDF:
-- headings, lists, notes, terms, the list of symbols;
+- headings, lists, notes, terms, the list of symbols; a list marker is printed as typed, so it must be the sign the page shows ("−", "–", "-", "•");
 - **normative references and the bibliography**: check every character of each document number (`*`, `/`, `-`, spaces);
 - **the ends of sentences with inline symbols**: compare with the PDF. Sentences with Symbol-font characters (δ, Δ…) often lose their tail, e.g. F.14.1 of TCVN 2737 lost "(xem F.19)".
 

@@ -32,7 +32,8 @@ LOG = []          # every line, for qa/out/gate-<phase>.txt
 SHOW = 6          # detail lines shown per CHECK without --all
 VERBOSE = "--all" in sys.argv
 OUTFILE = {"structure": None, "spacing": "spacing", "charset": "charset", "table numbers": "tabcmp",
-           "textdiff REVIEW lines": "textdiff", "unjoined lines": "wraps", "spacing against the source": "wsdiff"}
+           "textdiff REVIEW lines": "textdiff", "unjoined lines": "wraps", "spacing against the source": "wsdiff",
+           "list markers": "listmarks"}
 
 
 def check(name, status, detail=""):
@@ -371,6 +372,21 @@ def gate_wraps():
           f"unjoined: {len(bad)}" + ("\n" + "\n".join(bad) if bad else ""))
 
 
+def gate_listmarks(docx):
+    """Each list item of ex/src.txt keeps its marker in the docx (qa/listmarks.py)."""
+    if not need("ex/src.txt"):
+        return
+    rc, out = run("qa/listmarks.py", docx)
+    m = re.search(r"differences: (\d+)", out)
+    if not m:
+        check("list markers", "FAIL", out.strip()[-300:])
+        return
+    bad = [l for l in out.splitlines() if l.startswith("L")]
+    items = re.search(r"items: (.*)", out)
+    check("list markers", "PASS" if not bad else "FAIL",
+          f"differences: {len(bad)}, items {items.group(1) if items else '?'}" + ("\n" + "\n".join(bad) if bad else ""))
+
+
 def gate_wsdiff():
     """Spaces the build added or lost against the visible spaces of the source (qa/wsdiff.py)."""
     if not need("out.pdf"):
@@ -572,7 +588,7 @@ elif phase == "5":
     stale()
     gate_structure("out_f.docx"); gate_equations(); gate_tables(); gate_figures(manual=False)
     if need("out_f.docx"):
-        gate_spacing("out_f.docx"); gate_charset("out_f.docx")
+        gate_spacing("out_f.docx"); gate_charset("out_f.docx"); gate_listmarks("out_f.docx")
     gate_wraps(); gate_wsdiff()
     check("layout", "MANUAL", "side-by-side pages: borders, equation numbers, figures, blank pages")
 elif phase == "6":

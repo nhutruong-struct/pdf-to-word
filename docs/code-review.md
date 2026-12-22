@@ -32,13 +32,12 @@ After a review, add an entry at the top: the commit reviewed, the area, what was
 - `qa/tabcmp.py` and `qa/tabwords.py` read the source tables in one pass, table keys included.
 - `qa/tabwords.py` has a docstring; `qa/review_merge.py` names gate 7.
 - Fixed: `scripts/extract.py` lists the text the page analysis left out; `qa/greekctx.py` reads the pages and lane part `qa/greek.py` counts; `qa/gate.py` 2–6 no longer crash when `ex/` and `standard.json` are absent.
+- Fixed later, on branch `nhutruong/agitated-lalande-2747f5`: `scripts/build.py` prints a list marker as `src.txt` has it (a `−` or `-` marker became `–`; the 5575 page prints the Symbol-font minus) and no longer turns `_{a b}` into `_{a,b}`; gate 5 checks list markers with `qa/listmarks.py`. Built from the same 5575 folder, `word/document.xml` differs only in the 278 markers.
 
 ### Open findings
 
-Most serious first.
+Most serious first. Numbers 1 and 2 were fixed (see Done).
 
-1. `scripts/build.py`, list paragraphs (`LIST_RE`): a `-` or `−` list marker becomes `–` in the docx, and nothing reports it to part (b). Fix: keep the marker as written, or document it in `reference/src-syntax.md` and report each one.
-2. `scripts/build.py`, `fix_subs`: `_{a b}` (one character, a space, one more) becomes `_{a,b}`, a comma `src.txt` does not have, not reported. Fix: do the merge in `clean.py`, where it shows in `src.txt`, or report it.
 3. `scripts/conv.py`, `analyse`: hidden text and chart labels are dropped. `extract.py` now prints them, but nothing carries them into part (b). Fix: note them in `HANDOFF.md`, or have gate 1 warn about them.
 4. `scripts/conv.py`, `add_runs`: run alone, conv.py stops with `ValueError: All strings must be XML compatible` on a control character in the source text (TCVN 5575:2024, pages 1–30). Fix: strip C0 control characters except tab and list what was removed.
 5. `scripts/conv.py`, header and `main`: stand-alone conv.py writes "TCVN 2737:2023" into every header and the title (on the roadmap). Fix: take `code` and `title` from `stdcfg.load()`.

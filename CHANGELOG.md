@@ -16,6 +16,7 @@ Each release has an optional one-line summary, then its changes under **Added** 
 - `scripts/extract.py` lists what the page analysis left out (hidden text, chart labels, rejected uncaptioned tables, tables it could not read) after its page numbers; it dropped them silently.
 - `qa/greekctx.py` reads the pages and lane part that `qa/greek.py` counts (from `first_body_page`, in a lane only its own part) instead of skipping a fixed 5 pages of the whole PDF.
 - `qa/gate.py` 2–6 report the missing files instead of stopping with a `ValueError` in a folder with none of `ex/src.txt`, `ex/eqs.txt` and `standard.json`.
+- `scripts/build.py` no longer changes source text silently: a list item typed with "−" or "-" in `src.txt` keeps that marker instead of being printed with "–" (278 items in TCVN 5575:2024, where the page prints the Symbol-font minus), and a subscript `_{k t}` is no longer printed "k,t" with a comma `src.txt` does not have. Gate 5 checks the list markers with the new `qa/listmarks.py`, since `textdiff.py` compares words and numbers only. Rebuilding a work folder changes those markers in the Word file.
 
 ## 3.0.0 – 2026-12-18
 

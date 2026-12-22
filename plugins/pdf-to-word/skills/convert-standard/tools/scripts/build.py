@@ -152,7 +152,7 @@ def add_omath(par, tex, size_pt):
 # ------------------------------------------------------------------ inline markup
 
 def fix_subs(t):
-    """X_{k t}_{,} -> X_{k,t};  X_{a}_{b} -> X_{ab}"""
+    """X_{k t}_{,} -> X_{k,t};  X_{a}_{b} -> X_{ab}.  Adds no character: "_{k t}" stays as typed."""
     def merge(m):
         a, b = m.group(1), m.group(2)
         bb = b.replace(" ", "")
@@ -164,7 +164,6 @@ def fix_subs(t):
     while prev != t:
         prev = t
         t = re.sub(r"_\{([^{}]*)\}_\{([^{}]*)\}", merge, t)
-    t = re.sub(r"_\{(\w) (\w)\}", r"_{\1,\2}", t)
     prev = None
     while prev != t:
         prev = t
@@ -1654,10 +1653,7 @@ def main():
             pf = p.paragraph_format
             pf.left_indent = Cm(0.75); pf.first_line_indent = Cm(-0.75); pf.space_after = Pt(3)
             pf.tab_stops.add_tab_stop(Cm(0.75))
-            mk = m.group(1)
-            if mk in ("-", "−"):
-                mk = "–"
-            p.add_run(mk + "\t")
+            p.add_run(m.group(1) + "\t")   # the marker as src.txt has it: "−" is not "–" (lessons.md)
             add_runs(p, m.group(2))
             continue
         p = doc.add_paragraph()
