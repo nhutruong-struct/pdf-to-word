@@ -20,6 +20,7 @@ SRCPDF = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + "/src.pdf
 OUT = sys.argv[1]
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts"))
 import stdcfg
+from subfix import OLD_10N
 CFG = stdcfg.load()
 
 FONT = "Times New Roman"
@@ -168,9 +169,22 @@ def fix_subs(t):
     while prev != t:
         prev = t
         t = re.sub(r"\^\{([^{}]*)\}\^\{([^{}]*)\}", r"^{\1\2}", t)
-    # "2 $10⋅^{−6}$" -> "$2⋅10^{−6}$"
-    t = re.sub(r"(\d+(?:,\d+)?) \$10⋅\^\{([^{}]*)\}\$", r"$\1⋅10^{\2}$", t)
     return t
+
+
+# "2 $10⋅^{−6}$" is the text layer's order for "2⋅10^{−6}". extract.py and clean.py repair it in
+# tables.json and src.txt, where it can be checked (subfix.py); the build no longer moves the sign
+# and drops the space itself. Gate 5 fails on the old form; this warns while building.
+_warned = set()
+
+
+def warn_10n(t):
+    for m in OLD_10N.finditer(t):
+        if m.group(0) not in _warned:
+            _warned.add(m.group(0))
+            print(f"WARN not repaired: {m.group(0)!r} (src.txt or tables.json); sweep.py "
+                  r"'(\d+(?:,\d+)?) \$10⋅\^\{([^{}]*)\}\$' '$\1⋅10^{\2}$' lists it, checked against the page",
+                  file=sys.stderr)
 
 
 GLUE_SPLIT = {"Khôngđược": "Không được", "Loạimái": "Loại mái", "Sửdụng": "Sử dụng", "bằngnội": "bằng nội",
@@ -256,6 +270,7 @@ PULL = r"[^\sÀ-ÖØ-öø-ɏḀ-ỿ]"   # a character a script may pull into mat
 
 
 def spacing_rules(t):
+    warn_10n(t)
     t = fix_subs(t)
     t = GLUE_RE.sub(lambda m: GLUE_SPLIT[m.group(1)], t)
     t = re.sub(r"(?<=[A-Za-zÀ-ỹđ])\*\*\(", "** (", t)
