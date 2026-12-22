@@ -11,4 +11,5 @@ Guidance for coding agents (Claude Code, Codex, others) working **on this reposi
 - Commit and open pull requests as nhutruong-struct (repo-local `user.name` "Nhu Truong" and the `101889353+nhutruong-struct@users.noreply.github.com` email, never the global account) - the owner's identity for this repo.
 - Add no `Co-Authored-By` trailer and no "Generated with Claude Code" line to commits or pull request bodies - the owner wants no Claude attribution.
 - Never commit source PDFs, converted documents or work folders (copyright).
+- A code review starts from the latest entry of `docs/code-review.md` (review what changed since its commit, re-check its open findings, skip the cleanups it lists as done) and ends with a new entry there.
 - Before finishing: `python3 tools/validate.py`, and `claude plugin validate .` if Claude Code is available.

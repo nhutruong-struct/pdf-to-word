@@ -9,6 +9,7 @@ Each release has an optional one-line summary, then its changes under **Added** 
 ### Changed
 
 - Code cleanup in the tools, with no change to their output: unused imports, functions and variables, dead branches and no-op statements are gone; text files are opened as UTF-8 explicitly instead of relying on Python's UTF-8 mode; `qa/tabcmp.py` and `qa/tabwords.py` read the source tables once when table keys are given; `qa/tabwords.py` has a docstring and `qa/review_merge.py` names gate 7.
+- Docs: `docs/code-review.md` logs each code review (the commit reviewed, the cleanups done, the findings still open), so the next review starts from there; `AGENTS.md` and `docs/development.md` point to it.
 
 ### Fixed
 
