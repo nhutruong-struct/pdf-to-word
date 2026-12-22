@@ -6,6 +6,16 @@ Each release has an optional one-line summary, then its changes under **Added** 
 
 ## Unreleased
 
+### Changed
+
+- Code cleanup in the tools, with no change to their output: unused imports, functions and variables, dead branches and no-op statements are gone; text files are opened as UTF-8 explicitly instead of relying on Python's UTF-8 mode; `qa/tabcmp.py` and `qa/tabwords.py` read the source tables once when table keys are given; `qa/tabwords.py` has a docstring and `qa/review_merge.py` names gate 7.
+
+### Fixed
+
+- `scripts/extract.py` lists what the page analysis left out (hidden text, chart labels, rejected uncaptioned tables, tables it could not read) after its page numbers; it dropped them silently.
+- `qa/greekctx.py` reads the pages and lane part that `qa/greek.py` counts (from `first_body_page`, in a lane only its own part) instead of skipping a fixed 5 pages of the whole PDF.
+- `qa/gate.py` 2–6 report the missing files instead of stopping with a `ValueError` in a folder with none of `ex/src.txt`, `ex/eqs.txt` and `standard.json`.
+
 ## 3.0.0 – 2026-12-18
 
 The plugin is renamed from `struct-pdf-to-word` to `pdf-to-word`: existing installations must be removed and installed again under the new name.
