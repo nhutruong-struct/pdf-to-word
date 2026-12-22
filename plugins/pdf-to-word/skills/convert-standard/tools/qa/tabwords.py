@@ -8,7 +8,7 @@ are left out, and a table area that lies mostly inside a figure rect of ex/rects
 import os
 import fitz, re, sys, collections, unicodedata
 import docx
-S =os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + '/'
+S = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + '/'
 sys.path.insert(0, S + 'scripts')
 import stdcfg  # first_body_page; in a lane (lane.json) only the lane's part of src.pdf is read
 CFG = stdcfg.load()

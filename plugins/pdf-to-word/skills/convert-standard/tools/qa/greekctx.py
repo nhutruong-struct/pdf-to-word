@@ -19,7 +19,7 @@ for i, p in enumerate(src):
     for b in p.get_text('dict')['blocks']:
         for l in b.get('lines', []):
             if not stdcfg.in_lane(i + 1, l['bbox'][1]): continue
-            t =unicodedata.normalize('NFC', ''.join(greekify(sp) for sp in l['spans'])).lower().replace('ϕ', 'φ')
+            t = unicodedata.normalize('NFC', ''.join(greekify(sp) for sp in l['spans'])).lower().replace('ϕ', 'φ')
             t = re.sub(r"[^a-zà-ỹđ0-9Ͱ-Ͽ]+", " ", t)
             ws = t.split()
             for k, w in enumerate(ws):
