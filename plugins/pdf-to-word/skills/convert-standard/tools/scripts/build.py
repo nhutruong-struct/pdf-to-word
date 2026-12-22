@@ -198,11 +198,8 @@ def space_math(t):
     for i in range(1, len(parts), 2):
         m, after = parts[i], parts[i + 1]
         attach = re.match(r"\s*(\{\}|[_^'])", m) is not None
-        if attach:
-            pass
-        elif s and re.search(r"[A-Za-zÀ-ỹđĐ,;:]$", s):
-            s += " "      # a digit stays glued: "0,1$g$", "25$d$" are products as the page prints them
-        elif s and re.search(r"[A-Za-zÀ-ỹđĐ.,;:]\*{1,2}$", s):
+        # a digit stays glued: "0,1$g$", "25$d$" are products as the page prints them
+        if not attach and s and (re.search(r"[A-Za-zÀ-ỹđĐ,;:]$", s) or re.search(r"[A-Za-zÀ-ỹđĐ.,;:]\*{1,2}$", s)):
             s += " "
         s += "$" + m + "$"
         if after and re.match(r"\*{0,2}[A-Za-zÀ-ỹđĐ]", after):
@@ -704,9 +701,6 @@ def merge_continuations(items, tables):
                 out[-1] = ("TABLE", merged)
                 continue
             out[-1] = ("CAP", out[-1][1])
-        if it[0] == "CAPCONT":
-            out.append(it)
-            continue
         out.append(it)
     return [("CAP", x[1]) if x[0] == "CAPCONT" else x for x in out]
 
@@ -1088,7 +1082,7 @@ def add_figure(doc, name, max_w_pt=None, scale=1.0):
         pix = fitz.Pixmap(pix, 0)
     r = autocrop(pix)
     sub = crop_pixmap(pix, r)
-    sub.set_origin(0, 0) if hasattr(sub, "set_origin") else None
+    sub.set_origin(0, 0)
     data = sub.tobytes("png")
     w_pt = r.width * 72 / 300.0
     max_w = max_w_pt or TEXT_W_PT
@@ -1159,7 +1153,7 @@ def build_grid(doc, widths, rows, hdr):
                 if lead:
                     par.paragraph_format.left_indent = Cm(0.5)
                 if not add_cell_math(par, part.strip(), TABLE_PT):
-                    add_runs(par, part.strip(), size=TABLE_PT, bold=(r < hdr and False))
+                    add_runs(par, part.strip(), size=TABLE_PT)
     for row in tbl.rows:
         for cell in row.cells:
             set_cell_border(cell, top=True, bottom=True, left=True, right=True)
@@ -1472,7 +1466,7 @@ def main():
             continue
         if kind == "CAP":
             p = doc.add_paragraph(style=doc.styles["Caption TCVN"])
-            add_runs(p, val.replace("**", "") if False else val)
+            add_runs(p, val)
             nxt = items[i] if i < len(items) else (None, "")
             if nxt[0] == "TABLE" or str(nxt[1]).startswith(("@R ", "@GRID", "@TABLE")):
                 keep_next(p)

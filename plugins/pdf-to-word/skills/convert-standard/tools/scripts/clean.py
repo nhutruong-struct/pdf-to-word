@@ -18,18 +18,14 @@ def fix_subs(t):
         a, b = m.group(1), m.group(2)
         if b.replace(" ", "") and set(b.replace(" ", "")) <= {","}:
             parts = a.split()
-            if len(parts) == len(b.split()) + 1 or len(parts) >= 2:
+            if len(parts) >= 2:
                 return "_{" + ",".join(parts) + "}"
             return "_{" + a + b.strip() + "}"
-        if b.startswith(","):
-            return "_{" + a + b + "}"
-        return "_{" + a + "," + b + "}" if False else "_{" + a + b + "}"
+        return "_{" + a + b + "}"
     prev = None
     while prev != t:
         prev = t
         t = re.sub(r"_\{([^{}]*)\}_\{([^{}]*)\}", merge, t)
-    # glue: "$X$là" -> "$X$ là"
-    t = re.sub(r"\$(?=[A-Za-zÀ-ỹđ(])", lambda m: "$", t)
     return t
 
 

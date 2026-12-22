@@ -249,7 +249,7 @@ def main():
             if el.kind == "image":
                 ik += 1
                 name = f"p{pno}_{ik}"
-                pix = page.get_pixmap(dpi=300 if el.dpi < 300 else 300, clip=el.rect)
+                pix = page.get_pixmap(dpi=300, clip=el.rect)
                 pix.save(f"{OUT}/img/{name}.png")
                 kind = "FIG" if el.dpi == G["DPI_FIG"] else "EQ"
                 if el.rect.height < 4:
