@@ -41,11 +41,10 @@ def fig_of(pno, bb):
     """Name of the figure rect that holds most of the area bb, or None."""
     bb = fitz.Rect(bb)
     return next((n for n, r in FIGR[pno] if r.intersects(bb) and (r & bb).get_area() > 0.5 * bb.get_area()), None)
-def is_fig(pno, bb):
-    return fig_of(pno, bb) is not None
 warns = []
 sc = collections.defaultdict(collections.Counter)
 spages = collections.defaultdict(set)   # table -> source pages (gate.py --pages)
+seq_s = collections.defaultdict(list)   # table -> (page, bbox, text) of each source table, for keys
 cur = None
 for i, p in enumerate(src):
     if i + 1 < FIRST or not stdcfg.lane_has_page(i + 1): continue
@@ -69,6 +68,7 @@ for i, p in enumerate(src):
         txt = p.get_text(clip=fitz.Rect(tb.bbox))
         sc[key].update(nums(txt))
         spages[key].add(i + 1)
+        seq_s[key].append((i + 1, [round(x) for x in tb.bbox], ' '.join(txt.split())))
     if caps:
         cur = caps[-1][1]
 # ---- output
@@ -100,23 +100,7 @@ for w in warns:
 print(f'tables: {len(set(sc) | set(oc))}, OK {n_ok}, DIFF {len(set(sc) | set(oc)) - n_ok} (of them src 0, hand-typed @GRID: {n_grid})')
 
 if len(sys.argv) > 2:
-    # sequences for chosen keys
-    seq_s = collections.defaultdict(list); cur = None
-    for i, p in enumerate(src):
-        if i + 1 < FIRST or not stdcfg.lane_has_page(i + 1): continue
-        tabs = [t for t in p.find_tables().tables if stdcfg.in_lane(i + 1, t.bbox[1])]
-        caps = []
-        for b in p.get_text('dict')['blocks']:
-            for l in b.get('lines', []):
-                s = ''.join(sp['text'] for sp in l['spans'])
-                m = CAP.match(s)
-                if m and (is_dash_caption(s) or 'tiếp' in s or 'kết thúc' in s) and len(s) < 200:
-                    caps.append((l['bbox'][1], m.group(1)))
-        for tb in sorted([t for t in tabs if not is_fig(i + 1, t.bbox)], key=lambda t: t.bbox[1]):
-            prev = [c for c in caps if c[0] < tb.bbox[1]]
-            key = prev[-1][1] if prev else cur; cur = key
-            seq_s[key].append((i + 1, [round(x) for x in tb.bbox], ' '.join(p.get_text(clip=fitz.Rect(tb.bbox)).split())))
-        if caps: cur = caps[-1][1]
+    # source text of the chosen keys
     for k in sys.argv[2].split(','):
         print('=====', k)
         for x in seq_s[k]: print('SRC', x[0], x[1], x[2][:1500])

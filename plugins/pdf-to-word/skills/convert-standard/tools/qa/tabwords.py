@@ -34,6 +34,7 @@ def is_fig(pno, bb):
     bb = fitz.Rect(bb)
     return any((r & bb).get_area() > 0.5 * bb.get_area() for r in FIGR[pno] if r.intersects(bb))
 sc = collections.defaultdict(collections.Counter)
+seq_s = collections.defaultdict(list)   # table -> (page, bbox, text) of each source table, for keys
 cur = None
 for i, p in enumerate(src):
     if i + 1 < FIRST or not stdcfg.lane_has_page(i + 1): continue
@@ -51,6 +52,7 @@ for i, p in enumerate(src):
         cur = key
         txt = p.get_text(clip=fitz.Rect(tb.bbox))
         sc[key].update(nums(txt))
+        seq_s[key].append((i + 1, [round(x) for x in tb.bbox], ' '.join(txt.split())))
     if caps:
         cur = caps[-1][1]
 # ---- output
@@ -75,23 +77,7 @@ for k in sorted(set(sc) | set(oc), key=str):
     print(flag, k, 'src', sum(a.values()), 'out', sum(b.values()), '| missing', dict(miss), '| extra', dict(extra))
 
 if len(sys.argv) > 2:
-    # sequences for chosen keys
-    seq_s = collections.defaultdict(list); cur = None
-    for i, p in enumerate(src):
-        if i + 1 < FIRST or not stdcfg.lane_has_page(i + 1): continue
-        tabs = [t for t in p.find_tables().tables if stdcfg.in_lane(i + 1, t.bbox[1])]
-        caps = []
-        for b in p.get_text('dict')['blocks']:
-            for l in b.get('lines', []):
-                s = ''.join(sp['text'] for sp in l['spans'])
-                m = CAP.match(s)
-                if m and (is_dash_caption(s) or 'tiếp' in s or 'kết thúc' in s) and len(s) < 200:
-                    caps.append((l['bbox'][1], m.group(1)))
-        for tb in sorted([t for t in tabs if not is_fig(i + 1, t.bbox)], key=lambda t: t.bbox[1]):
-            prev = [c for c in caps if c[0] < tb.bbox[1]]
-            key = prev[-1][1] if prev else cur; cur = key
-            seq_s[key].append((i + 1, [round(x) for x in tb.bbox], ' '.join(p.get_text(clip=fitz.Rect(tb.bbox)).split())))
-        if caps: cur = caps[-1][1]
+    # source text of the chosen keys
     for k in sys.argv[2].split(','):
         print('=====', k)
         for x in seq_s[k]: print('SRC', x[0], x[1], x[2][:1500])
