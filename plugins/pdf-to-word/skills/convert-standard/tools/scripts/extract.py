@@ -270,6 +270,8 @@ def main():
     open(OUT + "/draft.md", "w", encoding="utf-8").write("\n".join(md) + "\n")
     json.dump(RECTS, open(OUT + "/rects.json", "w", encoding="utf-8"))
     json.dump(tables, open(OUT + "/tables.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    if G["DEBUG"]:   # text conv.py's page analysis left out (hidden text, chart labels, rejected tables)
+        print("\n" + "\n".join(G["DEBUG"]), file=sys.stderr)
 
 
 main()
