@@ -1,6 +1,6 @@
 # Workflow: converting a standard from PDF to Word (editorial copy)
 
-Version 2.6 – 2026-12-07. Distilled from the conversions of **TCVN 2737:2023** and **TCVN 5574:2018**.
+Distilled from real conversions, starting with **TCVN 2737:2023** and **TCVN 5574:2018** (`reference/lessons.md` has the lessons of each).
 
 **Input:** a standard as a PDF with a text layer (a PDF exported from Word, not a scan).
 
@@ -133,7 +133,7 @@ Every turn of a session re-reads its whole context, so what enters the context i
 | `phases/phase-8.md` | Deliver and file | phase 8 |
 | `reference/src-syntax.md` | `ex/src.txt` syntax: headings, `@EQ`, `@TABLE`, `@GRID`, `@FIG`… | phases 1–6 |
 | `reference/standard-json.md` | `standard.json` keys, `gate_accept` | phases 0, 1, 3–6 |
-| `reference/lessons.md` | Lessons from TCVN 2737 and TCVN 5574 | the phase files point to the relevant ones |
+| `reference/lessons.md` | Lessons from real conversions (TCVN 2737, 5574, 10304, 9386, 5575) | the phase files point to the relevant ones |
 | `reference/running.md` | Machine setup, work folder and library layout, the Coordinator | the user, the Coordinator |
 | `reference/outputs.md` | Work folder layout, `REVIEW_REPORT.md` parts, library filing | the user, phase 8 |
 | `reference/troubleshooting.md` | Word access prompts, stopped runs, `setup.sh` warnings, old work folders | the user, the Coordinator |
