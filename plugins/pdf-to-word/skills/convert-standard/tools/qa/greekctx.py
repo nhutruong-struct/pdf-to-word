@@ -15,10 +15,11 @@ outw = re.sub(r"[^a-zà-ỹđ0-9Ͱ-Ͽ]+", " ", out)
 src = fitz.open(S + 'src.pdf')
 miss = 0; tot = 0
 for i, p in enumerate(src):
-    if i < 5: continue
+    if i + 1 < CFG["first_body_page"] or not stdcfg.lane_has_page(i + 1): continue   # the pages greek.py counts
     for b in p.get_text('dict')['blocks']:
         for l in b.get('lines', []):
-            t = unicodedata.normalize('NFC', ''.join(greekify(sp) for sp in l['spans'])).lower().replace('ϕ', 'φ')
+            if not stdcfg.in_lane(i + 1, l['bbox'][1]): continue
+            t =unicodedata.normalize('NFC', ''.join(greekify(sp) for sp in l['spans'])).lower().replace('ϕ', 'φ')
             t = re.sub(r"[^a-zà-ỹđ0-9Ͱ-Ͽ]+", " ", t)
             ws = t.split()
             for k, w in enumerate(ws):
