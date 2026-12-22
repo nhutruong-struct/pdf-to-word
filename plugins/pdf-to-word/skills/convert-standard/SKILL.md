@@ -65,7 +65,7 @@ Talk to the user in their language (the source standards are usually Vietnamese)
    - tell the user the next phase and the model and effort to use;
    - recommend a **new session** for it.
 
-   Phases 0+1 and 2+3+4 may share a session for a short standard (under 40 pages). For a long one (over about 80 pages), run phases 2, 3, 4 and 6 in sessions of about 60 pages each (WORKFLOW.md section 1).
+   Phases 0+1 and 2+3+4 may share a session for a short standard (under 40 pages). For a long one (over about 80 pages), run phases 2, 3 and 4 in sessions of about 60 pages each, and phase 6 in sessions of about 100 `REVIEW` lines each (WORKFLOW.md section 1).
 6. **After phase 6:** do not review your own work. Tell the user to open a new session with Opus / high and run `/pdf-to-word:review-standard <work folder>` (on Codex: the `review-standard` skill in a new session).
 7. **Phase 8** (only after the user has approved the review report, or, in a Coordinator run, after the review is clean and the `## Run decisions` policy has been applied): copy the files into the standards library as in `phases/phase-8.md`, then run `zip -d '<file>.docx' '*/'`.
    - Never overwrite an existing file without asking.

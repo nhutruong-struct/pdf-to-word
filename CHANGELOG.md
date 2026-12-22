@@ -10,6 +10,7 @@ Each release has an optional one-line summary, then its changes under **Added** 
 
 - Code cleanup in the tools, with no change to their output: unused imports, functions and variables, dead branches and no-op statements are gone; text files are opened as UTF-8 explicitly instead of relying on Python's UTF-8 mode; `qa/tabcmp.py` and `qa/tabwords.py` read the source tables once when table keys are given; `qa/tabwords.py` has a docstring and `qa/review_merge.py` names gate 7.
 - Docs: `docs/code-review.md` logs each code review (the commit reviewed, the cleanups done, the findings still open), so the next review starts from there; `AGENTS.md` and `docs/development.md` point to it.
+- Prompts audited for current models: phase tables, headings and model hints name Opus and Sonnet without a version, as the agents' `opus` and `sonnet` aliases run them (each phase keeps its tier and effort); `standard-phase-sonnet` lists filing as phase 8; `convert-standard` cuts phase 6 of a long standard by about 100 `REVIEW` lines, as WORKFLOW.md does; WORKFLOW.md drops its stale 2.6 version line.
 
 ### Fixed
 
