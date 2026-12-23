@@ -12,9 +12,13 @@ share):
   justified line), this one starts at the left margin at the normal line pitch, in the same font
   size, and opens with no list marker, clause number or note label;
 - a line STARTS a paragraph when it starts in the text column (at the left margin or a first-line
-  indent) under a line of the text column that ends well short of the right margin, or one line
-  pitch or more lower than the normal pitch.
-Lines that are neither, and lines after a figure, table or equation, are not judged.  The words are
+  indent) under a line of the text column that ends more than 20 % of the text width short of the
+  right margin, or that stops before the right margin with more than the normal pitch + 1.5 pt
+  between their baselines (a paragraph space: 17.3 against 13.5 pt in TCVN 4453:1995), or that
+  lies 1.6 pitches or more above it (a blank line).
+Lines that are neither, and lines after a figure, table or equation, are not judged.  So a join is
+missed where the source sets no space between paragraphs and the line before the break is nearly
+full, and a split where the line above the docx break is not a full line.  The words are
 then aligned with the docx paragraphs as in textdiff.py, and every disagreement is printed:
 
   PARA p<page> SPLIT ...<context> | <start of the line> [<key>]   the docx starts a paragraph inside a source paragraph
@@ -167,7 +171,10 @@ def judge(prev, cur):
         return None
     in_column = lambda l: L - TOL <= l["x0"] <= L + INDENT
     prev_short = prev["x1"] < R - SHORT * (R - L)
-    if in_column(cur) and in_column(prev) and (prev_short or (pitch is not None and dy > pitch * WIDE_GAP)):
+    # a paragraph space smaller than a blank line (TCVN 4453:1995: 17.3 pt against a 13.5 pt pitch)
+    # under a line that stops before the right margin
+    spaced = pitch is not None and dy > pitch + PITCH_TOL and prev["x1"] < R - TOL
+    if in_column(cur) and in_column(prev) and (prev_short or spaced or (pitch is not None and dy > pitch * WIDE_GAP)):
         return "start"
     return None
 
