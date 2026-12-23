@@ -7,7 +7,7 @@ main session and every <id>/subagents/*.jsonl an agent of that session.  Prints 
 row per transcript (model, turns, context at the start and at the peak, input tokens with the
 cache-read part, output tokens, images returned by tools, duration in minutes) and a Total row.
 Options:
-  --since    skip transcripts whose last entry is older than the date (UTC; a date alone is 00:00)
+  --since    skip transcripts whose last entry is older than the date (this computer's local time; a date alone is 00:00)
   --tools    after the table, print the top 5 tools by characters of output and the images per tool
   --handoff  replace the body of the "## Usage" section of HANDOFF.md (or PATH, a .md file) with the
              table; a folder or .jsonl file right after --handoff is read as a transcript, not as PATH
@@ -19,6 +19,12 @@ Read-only except for --handoff.  Never prints message contents beyond the 50-cha
 """
 import argparse, datetime, glob, json, os, re, sys
 from collections import Counter
+
+# Vietnamese and Greek output: on Windows the console and pipes default to a legacy code page
+# (cp1252), where print() stops with UnicodeEncodeError. Write UTF-8 whatever the console is.
+for _s in (sys.stdout, sys.stderr):
+    if hasattr(_s, "reconfigure"):
+        _s.reconfigure(encoding="utf-8", errors="replace")
 
 S = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TS = re.compile(r"^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?")
@@ -114,15 +120,16 @@ def parse_ts(value):
 
 
 def parse_since(value):
-    """UTC datetime of a --since value (YYYY-MM-DD or YYYY-MM-DDTHH:MM), or exit."""
+    """UTC datetime of a --since value (YYYY-MM-DD or YYYY-MM-DDTHH:MM, local time), or exit."""
     match = SINCE.match(value.strip())
     if not match:
         sys.exit(f"bad --since value: {value} (expected YYYY-MM-DD or YYYY-MM-DDTHH:MM)")
     year, month, day, hour, minute = match.groups()
     try:
-        return datetime.datetime(int(year), int(month), int(day), int(hour or 0), int(minute or 0),
-                                 tzinfo=datetime.timezone.utc)
-    except ValueError:
+        local = datetime.datetime(int(year), int(month), int(day), int(hour or 0), int(minute or 0))
+        # the owner reads the clock on the wall; transcripts stamp UTC
+        return local.astimezone().astimezone(datetime.timezone.utc)
+    except (ValueError, OverflowError, OSError):
         sys.exit(f"bad --since value: {value}")
 
 
@@ -426,7 +433,7 @@ def parse_args(argv=None):
     parser.add_argument("paths", nargs="*", metavar="FOLDER_OR_FILE",
                         help="transcript folders or .jsonl files (default: the work folder's project folder)")
     parser.add_argument("--since", metavar="YYYY-MM-DD[THH:MM]",
-                        help="skip transcripts whose last entry is older (UTC)")
+                        help="skip transcripts whose last entry is older (local time)")
     parser.add_argument("--handoff", nargs="?", const="HANDOFF.md", metavar="PATH",
                         help="replace the body of the ## Usage section of PATH (default HANDOFF.md)")
     parser.add_argument("--tools", action="store_true",

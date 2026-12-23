@@ -595,10 +595,12 @@ def gate_margins(doc, off):
         ls = [l["bbox"] for b in p.get_text("dict")["blocks"] for l in b.get("lines", [])
               if "".join(s["text"] for s in l["spans"]).strip()
               and not stdcfg.in_header_footer(CFG, p, l["bbox"], "".join(s["text"] for s in l["spans"]), i + 1)]
-        x0 = Counter(round(b[0]) for b in ls).most_common(1)
-        if not x0 or x0[0][1] < 3:
+        x0 = Counter(round(b[0]) for b in ls)
+        if not x0 or x0.most_common(1)[0][1] < 3:
             continue
-        left = x0[0][0]   # where most lines start: the margin extract.py reads indents against
+        # the leftmost start that 3 lines share: the margin extract.py reads indents against
+        # (TCVN 4453:1995 sets clause numbers at 93 pt and most text at 138 pt)
+        left = next(x for x in sorted(x0) if sum(n for y, n in x0.items() if abs(y - x) <= 1.5) >= 3)
         far = max(b[2] for b in ls)
         # the right edge: near the longest lines (justified lines all end there; ragged ones near it)
         ends = sorted(b[2] for b in ls if b[2] > left + 0.6 * (far - left))
