@@ -6,6 +6,10 @@ Each release has an optional one-line summary, then its changes under **Added** 
 
 ## Unreleased
 
+## 3.1.0 – 2026-12-23
+
+Lessons from five conversions (TCVN 1651-1:2018, TCVN 1651-2:2018, TCVN 9363:2012, TCVN 4453:1995 and QCVN 03:2022/BXD), and a cleanup of the tools.
+
 ### Added
 
 - Gates 5 and 6 compare paragraph breaks with the new `qa/paras.py`: from the line geometry of `src.pdf` (a full line followed by one at the left margin at the normal pitch continues the paragraph; a line under a short line, under one that stops before the margin with a paragraph space, or after a blank line starts one) it reports a source paragraph split in two in the docx (`PARA p<n> SPLIT`) and two source paragraphs joined (`PARA p<n> JOINED`). Those passed every check before; only the review found them. Tried on the real files: it reports the two splits of TCVN 1651-2:2018 (its phase-5 `src.txt`) and the three joins of TCVN 4453:1995 (made again in a copy of its Word file), and nothing in the five final Word files. It misses a join where the source sets no paragraph space and the line before is nearly full, and a split under a line that is not full. Accept a checked place under the `gate_accept` key `"paragraphs"`.
