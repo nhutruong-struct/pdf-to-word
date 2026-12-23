@@ -20,6 +20,12 @@ ACCEPTED = an exception listed with its reason in standard.json "gate_accept" (c
 """
 import ast, json, os, re, subprocess, sys
 
+# The gate prints Vietnamese and Greek: on Windows the console and pipes default to a legacy code
+# page (cp1252), where print() stops with UnicodeEncodeError. Write UTF-8 whatever the console is.
+for _s in (sys.stdout, sys.stderr):
+    if hasattr(_s, "reconfigure"):
+        _s.reconfigure(encoding="utf-8", errors="replace")
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 import stdcfg  # noqa: E402
@@ -32,7 +38,8 @@ LOG = []          # every line, for qa/out/gate-<phase>.txt
 SHOW = 6          # detail lines shown per CHECK without --all
 VERBOSE = "--all" in sys.argv
 OUTFILE = {"structure": None, "spacing": "spacing", "charset": "charset", "table numbers": "tabcmp",
-           "textdiff REVIEW lines": "textdiff", "unjoined lines": "wraps", "spacing against the source": "wsdiff"}
+           "textdiff REVIEW lines": "textdiff", "unjoined lines": "wraps", "spacing against the source": "wsdiff",
+           "list markers": "listmarks", "paragraph breaks": "paras"}
 
 
 def check(name, status, detail=""):
@@ -49,10 +56,17 @@ def check(name, status, detail=""):
     print(f"  ... {len(rest) - SHOW} more lines in {more}")
 
 
+def child(*args):
+    """Run a Python tool and return (exit code, stdout + stderr). The child writes UTF-8 whatever
+    the Windows code page is (PYTHONUTF8=1, as setup.sh sets it) and the parent reads UTF-8."""
+    p = subprocess.run([PY, *args], cwd=ROOT, capture_output=True, encoding="utf-8", errors="replace",
+                       env={**os.environ, "PYTHONUTF8": "1"})
+    return p.returncode, (p.stdout or "") + (p.stderr or "")
+
+
 def run(*args):
     """Run a check script with --all (the gate parses its full output; it also writes qa/out/)."""
-    p = subprocess.run([PY, *args, "--all"], cwd=ROOT, capture_output=True, text=True)
-    return p.returncode, (p.stdout or "") + (p.stderr or "")
+    return child(*args, "--all")
 
 
 def path(name):
@@ -191,8 +205,7 @@ def where():
 def gate_structure(docx):
     if not need(docx):
         return
-    p = subprocess.run([PY, "qa/structure.py", docx], cwd=ROOT, capture_output=True, text=True)
-    out = (p.stdout or "") + (p.stderr or "")
+    _, out = child("qa/structure.py", docx)
     accept = CFG.get("gate_accept", {}).get("structure", {})
     for kind in ("Clause numbers", "Captions"):
         m = re.search(kind + r": source (\d+), docx (\d+), differences (\d+)\n((?:  .*\n?)*)", out)
@@ -210,6 +223,9 @@ def gate_structure(docx):
         # none in the source is a failed read, except in a lane, whose part may hold none
         ok = not bad and (m.group(1) != "0" or (LANE and m.group(2) == "0"))
         detail = f"source {m.group(1)}, docx {m.group(2)}, differences {len(bad)}"
+        note = re.search(r"^note: (.*)$", out, re.M)
+        if note and kind == "Clause numbers":   # no bold number in the source: read in any weight
+            detail += f" ({note.group(1)})"
         if bad:
             detail += "\n" + "\n".join(bad)
         check(f"structure {kind}", "PASS" if ok else "FAIL", detail)
@@ -371,6 +387,46 @@ def gate_wraps():
           f"unjoined: {len(bad)}" + ("\n" + "\n".join(bad) if bad else ""))
 
 
+def gate_listmarks(docx):
+    """Each list item of ex/src.txt keeps its marker in the docx (qa/listmarks.py)."""
+    if not need("ex/src.txt"):
+        return
+    rc, out = run("qa/listmarks.py", docx)
+    m = re.search(r"differences: (\d+)", out)
+    if not m:
+        check("list markers", "FAIL", out.strip()[-300:])
+        return
+    bad = [l for l in out.splitlines() if l.startswith("L")]
+    items = re.search(r"items: (.*)", out)
+    check("list markers", "PASS" if not bad else "FAIL",
+          f"differences: {len(bad)}, items {items.group(1) if items else '?'}" + ("\n" + "\n".join(bad) if bad else ""))
+
+
+def gate_tenpower():
+    """The text layer's "2 $10⋅^{−6}$" (for "2⋅10^{−6}") left in ex/src.txt or ex/tables.json: extract.py
+    and clean.py repair it, but a work folder made before, a @GRID cell and a hand edit keep it."""
+    from subfix import OLD_10N
+    bad = []
+    if os.path.exists(path("ex/src.txt")):
+        for n, line in enumerate(open(path("ex/src.txt"), encoding="utf-8"), 1):
+            bad += [f"src.txt L{n}: {m.group(0)!r}" for m in OLD_10N.finditer(line)]
+    if os.path.exists(path("ex/tables.json")):
+        def walk(x, key):   # every paragraph text "t" of every cell, as sweep.py reads them
+            if isinstance(x, dict):
+                for k, v in x.items():
+                    if k == "t" and isinstance(v, str):
+                        bad.extend(f"tables.json {key}: {m.group(0)!r}" for m in OLD_10N.finditer(v))
+                    else:
+                        walk(v, key)
+            elif isinstance(x, list):
+                for v in x:
+                    walk(v, key)
+        for key, tj in json.load(open(path("ex/tables.json"), encoding="utf-8")).items():
+            walk(tj, key)
+    check("exponent 10^n order", "PASS" if not bad else "FAIL",
+          f"left: {len(bad)}" + ("; repair with scripts/sweep.py (see phase 5)\n" + "\n".join(bad) if bad else ""))
+
+
 def gate_wsdiff():
     """Spaces the build added or lost against the visible spaces of the source (qa/wsdiff.py)."""
     if not need("out.pdf"):
@@ -389,6 +445,26 @@ def gate_wsdiff():
           f"{len(lines)} places{where()} where only the spaces differ from the source page (a space the "
           "build added or lost, a tab inside a symbol): fix them (`no_space`, src.txt) or, checked on "
           "the page, list the [key] under gate_accept \"spacing source\"" + ("\n" + "\n".join(lines) if lines else ""))
+
+
+def gate_paras():
+    """Source paragraphs split in two or joined in the docx (qa/paras.py): textdiff.py cannot see them."""
+    if not (need("out_f.docx") and need("ex/src.txt")):
+        return
+    rc, out = run("qa/paras.py", "out_f.docx")
+    m = re.search(r"paragraph places: (\d+) \(accepted (\d+)\)(.*)", out)
+    if not m:
+        check("paragraph breaks", "FAIL", "no result: " + out.strip()[-300:])
+        return
+    lines = [l for l in out.splitlines() if l.startswith("PARA")]
+    if PAGES is not None:
+        lines = [l for l in lines if in_pages(int(re.match(r"PARA p(\d+)", l).group(1)))]
+    if m.group(2) != "0":
+        check("paragraph breaks (accepted)", "ACCEPTED", f"{m.group(2)} places under gate_accept \"paragraphs\"")
+    check("paragraph breaks", "PASS" if not lines else "FAIL",
+          f"{len(lines)} places{where()} where the docx splits a source paragraph (SPLIT) or joins two "
+          "(JOINED): fix src.txt or, checked on the page, list the [key] under gate_accept \"paragraphs\""
+          f"{m.group(3)}" + ("\n" + "\n".join(lines) if lines else ""))
 
 
 CONCLUSIONS = "qa/review_conclusions.tsv"
@@ -499,10 +575,62 @@ def gate_page_geometry():
               f"standard.json {hy}, running header ends at y {max(head_y1):.1f}")
     else:
         check("header_y", "MANUAL", f"no running header with {CFG['code']!r} found: check by eye")
+    gate_margins(doc, best if best is not None else off)
+
+
+MARGIN_TOL = 6.0   # pt between the margins in standard.json and the measured text block
+
+
+def gate_margins(doc, off):
+    """margin_left, margin_right, mirror_margins in standard.json must match the text block of
+    src.pdf, which extract.py reads paragraphs and indents against (TCVN 1651-1:2018 has an 85 pt
+    margin: every paragraph came out indented with the 56.7 pt default)."""
+    from collections import Counter
+    import statistics
+    side = {1: ([], []), 0: ([], [])}   # printed parity -> (left margins, right margins)
+    for i in range(int(CFG["first_body_page"]) - 1, doc.page_count):
+        p = doc[i]
+        if p.rect.width > p.rect.height:
+            continue
+        ls = [l["bbox"] for b in p.get_text("dict")["blocks"] for l in b.get("lines", [])
+              if "".join(s["text"] for s in l["spans"]).strip()
+              and not stdcfg.in_header_footer(CFG, p, l["bbox"], "".join(s["text"] for s in l["spans"]), i + 1)]
+        x0 = Counter(round(b[0]) for b in ls)
+        if not x0 or x0.most_common(1)[0][1] < 3:
+            continue
+        # the leftmost start that 3 lines share: the margin extract.py reads indents against
+        # (TCVN 4453:1995 sets clause numbers at 93 pt and most text at 138 pt)
+        left = next(x for x in sorted(x0) if sum(n for y, n in x0.items() if abs(y - x) <= 1.5) >= 3)
+        far = max(b[2] for b in ls)
+        # the right edge: near the longest lines (justified lines all end there; ragged ones near it)
+        ends = sorted(b[2] for b in ls if b[2] > left + 0.6 * (far - left))
+        lefts, rights = side[(i + 1 + off) % 2]
+        lefts.append(left)
+        if len(ends) >= 3:
+            rights.append(round(p.rect.width - ends[int(0.9 * (len(ends) - 1))], 1))
+    odd_l, odd_r = side[1]
+    even_l, even_r = side[0]
+    if len(odd_l) + len(even_l) < 2:
+        check("text margins", "MANUAL", "too few body pages with text to measure the margins: check margin_left, "
+              "margin_right and mirror_margins by eye")
+        return
+    med = lambda v: round(statistics.median(v), 1) if v else None
+    o_l, o_r, e_l, e_r = med(odd_l), med(odd_r), med(even_l), med(even_r)
+    ml, mr, mirror = float(CFG["margin_left"]), float(CFG["margin_right"]), bool(CFG["mirror_margins"])
+    want = {"odd left": ml, "odd right": mr, "even left": mr if mirror else ml, "even right": ml if mirror else mr}
+    got = {"odd left": o_l, "odd right": o_r, "even left": e_l, "even right": e_r}
+    bad = [f"{k} {want[k]:g} (measured {got[k]:g})" for k in want if got[k] is not None and abs(got[k] - want[k]) > MARGIN_TOL]
+    # the values to set: from the odd pages, or the even ones when the odd have none
+    s_l, s_r = (o_l, o_r) if o_l is not None else (e_r, e_l)
+    s_mirror = o_l is not None and e_l is not None and abs(o_l - e_l) > MARGIN_TOL
+    say = (f"measured: margin_left {s_l}, margin_right {s_r if s_r is not None else '?'}, "
+           f"mirror_margins {str(s_mirror).lower()}")
+    check("text margins", "FAIL" if bad else "PASS",
+          (f"standard.json differs: {'; '.join(bad)}; " if bad else "") + say)
 
 
 def stale():
-    newest = max(os.path.getmtime(path(f)) for f in ("ex/src.txt", "ex/eqs.txt", "standard.json") if os.path.exists(path(f)))
+    newest = max((os.path.getmtime(path(f)) for f in ("ex/src.txt", "ex/eqs.txt", "standard.json") if os.path.exists(path(f))), default=0)
     for f in ("out_f.docx", "out.pdf"):
         if os.path.exists(path(f)) and os.path.getmtime(path(f)) < newest:
             check(f"{f} up to date", "FAIL", "older than ex/ or standard.json: rebuild and finalize")
@@ -572,11 +700,12 @@ elif phase == "5":
     stale()
     gate_structure("out_f.docx"); gate_equations(); gate_tables(); gate_figures(manual=False)
     if need("out_f.docx"):
-        gate_spacing("out_f.docx"); gate_charset("out_f.docx")
-    gate_wraps(); gate_wsdiff()
+        gate_spacing("out_f.docx"); gate_charset("out_f.docx"); gate_listmarks("out_f.docx")
+    gate_tenpower()
+    gate_wraps(); gate_wsdiff(); gate_paras()
     check("layout", "MANUAL", "side-by-side pages: borders, equation numbers, figures, blank pages")
 elif phase == "6":
-    stale(); gate_review_lines(); gate_wsdiff()
+    stale(); gate_review_lines(); gate_wsdiff(); gate_paras()
 elif phase == "7":
     k = opt("--part")
     gate_report(f"REVIEW_REPORT.part{k}.md" if k else "REVIEW_REPORT.md")

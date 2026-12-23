@@ -43,7 +43,7 @@ Follow the user's own layout and naming if their library already has one.
 
 ## Orchestration: one Coordinator, one agent per phase, unattended
 
-Recommended (Claude Code, desktop app or CLI): open **one Coordinator session** (Sonnet 5.5, medium) and type:
+Recommended (Claude Code, desktop app or CLI): open **one Coordinator session** (Sonnet, medium) and type:
 
 ```
 /pdf-to-word:coordinate-standard "<file.pdf>"

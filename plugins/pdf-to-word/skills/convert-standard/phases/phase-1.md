@@ -1,4 +1,4 @@
-# Phase 1. Extraction and structure — Sonnet 5.5, high
+# Phase 1. Extraction and structure — Sonnet, high
 
 Part of the pdf-to-word workflow. Read [`../WORKFLOW.md`](../WORKFLOW.md) sections 1–3 first.
 Also needed: `../reference/src-syntax.md`, `../reference/standard-json.md` (`glue_split`, `gate_accept`); in `../reference/lessons.md` the lessons on lost spaces and look-alike letters.
@@ -16,10 +16,14 @@ venv/bin/python scripts/clean.py ex/draft.md ex/src.txt
   - `ex/tables.json`: the cells of each table;
   - `ex/rects.json`: coordinates of figures and equations;
   - `ex/img/`: figure images.
-- `clean.py` detects headings, joins paragraphs across pages, merges subscripts and tags each line's type.
+
+  After the page numbers it prints, one per line, what it left out: hidden text (`hidden text dropped`), chart labels, uncaptioned tables it rejected and tables it could not read. Check each against the PDF, and put back in `ex/src.txt` any text the page does show.
+  It also lists `unreadable math glyphs`: math-font glyphs with no text mapping, as Word's Cambria Math writes a stacked tolerance ("+100" over "0" reaches the draft as `$là^{#$""}_{"}$`). Type each one from the page image (`../reference/src-syntax.md`).
+  It reads page 1 only when `first_body_page` is 1 (a source with no cover); otherwise page 1 is the cover.
+- `clean.py` detects headings, joins paragraphs across pages, merges subscripts, puts the dot back in "2⋅10^{−6}" (the text layer gives "2 $10⋅^{−6}$"; `extract.py` does the same in table cells; `build.py` no longer does it, and gate 5 fails on the old form left in `src.txt` or `tables.json`: `sweep.py` repairs it there) and tags each line's type.
 
 Then edit `ex/src.txt` with the syntax in `../reference/src-syntax.md` until it matches the PDF:
-- headings, lists, notes, terms, the list of symbols;
+- headings, lists, notes, terms, the list of symbols; a list marker is printed as typed, so it must be the sign the page shows ("−", "–", "-", "•");
 - **normative references and the bibliography**: check every character of each document number (`*`, `/`, `-`, spaces);
 - **the ends of sentences with inline symbols**: compare with the PDF. Sentences with Symbol-font characters (δ, Δ…) often lose their tail, e.g. F.14.1 of TCVN 2737 lost "(xem F.19)".
 

@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "pdf-to-word",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "description": "Turn a PDF into a clean, standard Word document: real equations, real tables, cover, header and TOC, with every word, symbol and number kept verbatim, plus automatic checks and an independent review. Starts with technical standards (TCVN, TCXDVN, QCVN…) from text-layer PDFs.",
   "author": {
     "name": "nhutruong-struct",

@@ -1,6 +1,6 @@
 """Regex find/replace over ex/src.txt and the cell texts of ex/tables.json, with a dry run.
 
-usage: venv/bin/python scripts/sweep.py PATTERN REPLACEMENT [--apply] [--select 1,4-7]
+usage: venv/bin/python scripts/sweep.py PATTERN REPLACEMENT [--apply] [--select 1,4-7] [--literal]
            [--files src,tables] [--lines REGEX] [--skip REGEX] [--ignore-case]
            [--context 30] [--limit 200]
 
@@ -12,6 +12,8 @@ between a dry run and an apply as long as the files did not change.
 - src.txt: every match on a line is a hit; --lines/--skip restrict the lines swept.
 - tables.json: every match inside a paragraph text ("t") of a cell is a hit, so ^ and $ are the
   paragraph edges.
+- REPLACEMENT is a re template (\\1, \\g<name>; a backslash is written \\\\); with --literal it
+  is plain text, so a LaTeX command such as \\mathrm needs no escaping.
 - Before writing, each changed file is copied to <file>.bak-sweep; every apply is logged in
   qa/out/sweep.log.
 
@@ -81,7 +83,9 @@ def parse_args():
                     "with a dry run that lists every hit.")
     p.add_argument("pattern", metavar="PATTERN", help="Python re pattern")
     p.add_argument("replacement", metavar="REPLACEMENT",
-                   help="re replacement template (\\1, \\g<name> work)")
+                   help="re replacement template (\\1, \\g<name> work); see --literal")
+    p.add_argument("--literal", action="store_true",
+                   help="take REPLACEMENT as plain text (backslashes kept, no group references)")
     p.add_argument("--apply", action="store_true",
                    help="write the changes (default: dry run, nothing written)")
     p.add_argument("--select", metavar="1,4-7",
@@ -206,10 +210,13 @@ def main():
     args = parse_args()
     flags = re.M | (re.I if args.ignore_case else 0)
     rx = compile_rx(args.pattern, flags, "pattern")
+    if args.literal:   # only the backslash is special in a template
+        args.replacement = args.replacement.replace("\\", "\\\\")
     try:
         rx.sub(args.replacement, "")
     except re.error as e:
-        sys.exit(f"bad replacement: {e}")
+        sys.exit(f"bad replacement: {e} (a backslash is written \\\\ in a template; "
+                 "or add --literal to take the replacement as plain text)")
     lines_rx = compile_rx(args.lines, 0, "--lines pattern") if args.lines else None
     skip_rx = compile_rx(args.skip, 0, "--skip pattern") if args.skip else None
     names = [n.strip() for n in args.files.split(",") if n.strip()]

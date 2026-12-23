@@ -1,4 +1,4 @@
-# Phase 4. Figures — Sonnet 5.5, high
+# Phase 4. Figures — Sonnet, high
 
 Part of the pdf-to-word workflow. Read [`../WORKFLOW.md`](../WORKFLOW.md) sections 1–3 first.
 Also needed: `../reference/src-syntax.md` (`@FIG`), `../reference/standard-json.md` (`merge_figs`).

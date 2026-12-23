@@ -1,6 +1,6 @@
 # Workflow: converting a standard from PDF to Word (editorial copy)
 
-Version 2.6 – 2026-12-07. Distilled from the conversions of **TCVN 2737:2023** and **TCVN 5574:2018**.
+Distilled from real conversions, starting with **TCVN 2737:2023** and **TCVN 5574:2018** (`reference/lessons.md` has the lessons of each).
 
 **Input:** a standard as a PDF with a text layer (a PDF exported from Word, not a scan).
 
@@ -24,19 +24,20 @@ Version 2.6 – 2026-12-07. Distilled from the conversions of **TCVN 2737:2023**
 
 | Phase | Work | Model | Effort | Output | Gate (must pass before the next phase) |
 |---|---|---|---|---|---|
-| 0 | Prepare the work folder, fill `standard.json` | Sonnet 5.5 | medium | work folder, `standard.json`, `HANDOFF.md` | `setup.sh` finished, Word present, PDF has a text layer |
-| 1 | Extract, clean, fix the structure of `src.txt` | Sonnet 5.5 | high | `ex/src.txt` with the right structure | `structure.py`: `differences 0` for both clause numbers and Table/Figure captions. `spacing.py` and `charset.py` on `out.docx`, `wraps.py` on `src.txt`: nothing left, or each item checked and accepted |
-| 2 | Equations: `eqs.txt` and inline symbols | **Opus 5.5** | high | `ex/eqs.txt` | Equation count matches. `eqsheet.py`: every equation matches the source image. `greek.py` matches |
-| 3 | Tables | **Opus 5.5** | high | `@TABLE` / `@GRID` in `src.txt`, `table_fix` | `tabcmp.py` all tables `OK`, `@GRID` tables compared by eye. Empty cells stay empty |
-| 4 | Figures | Sonnet 5.5 | high | `@FIG` in `src.txt`, `merge_figs`, `scale=` | Every figure image present, every figure compared with the source page |
-| 5 | Build, run every automatic check, fix, layout | Sonnet 5.5 | high | `out_f.docx`, `out.pdf` | All automatic checks pass. Layout checked side by side |
-| 6 | Conclude every `textdiff.py` `REVIEW` line against the source page image | **Opus 5.5** | high | `qa/review_conclusions.tsv` | Every `REVIEW` line has a row, by its id, in `qa/review_conclusions.tsv` |
-| 7 | **Independent review** (new session) | **Opus 5.5** | high | `REVIEW_REPORT.md` (3 parts) | Part (a) is empty. Parts (b), (c) approved by the user |
-| 8 | Deliver and file | Sonnet 5.5 | low | files in the standards library | User confirms |
+| 0 | Prepare the work folder, fill `standard.json` | Sonnet | medium | work folder, `standard.json`, `HANDOFF.md` | `setup.sh` finished, Word present, PDF has a text layer |
+| 1 | Extract, clean, fix the structure of `src.txt` | Sonnet | high | `ex/src.txt` with the right structure | `structure.py`: `differences 0` for both clause numbers and Table/Figure captions. `spacing.py` and `charset.py` on `out.docx`, `wraps.py` on `src.txt`: nothing left, or each item checked and accepted |
+| 2 | Equations: `eqs.txt` and inline symbols | **Opus** | high | `ex/eqs.txt` | Equation count matches. `eqsheet.py`: every equation matches the source image. `greek.py` matches |
+| 3 | Tables | **Opus** | high | `@TABLE` / `@GRID` in `src.txt`, `table_fix` | `tabcmp.py` all tables `OK`, `@GRID` tables compared by eye. Empty cells stay empty |
+| 4 | Figures | Sonnet | high | `@FIG` in `src.txt`, `merge_figs`, `scale=` | Every figure image present, every figure compared with the source page |
+| 5 | Build, run every automatic check, fix, layout | Sonnet | high | `out_f.docx`, `out.pdf` | All automatic checks pass. Layout checked side by side |
+| 6 | Conclude every `textdiff.py` `REVIEW` line against the source page image | **Opus** | high | `qa/review_conclusions.tsv` | Every `REVIEW` line has a row, by its id, in `qa/review_conclusions.tsv` |
+| 7 | **Independent review** (new session) | **Opus** | high | `REVIEW_REPORT.md` (3 parts) | Part (a) is empty. Parts (b), (c) approved by the user |
+| 8 | Deliver and file | Sonnet | low | files in the standards library | User confirms |
 
 Phases are numbered 0 to 8. A work folder from plugin 2.7 or earlier numbers its phases 0, 1, 2, 3a, 3b, 4a, 4b, 5, 6: read them as 0, 1, 2, 3, 4, 5, 6, 7, 8 (the `Work` column of its status table says which is which).
 
 Notes on model and effort:
+- Opus and Sonnet mean the current model of each family, as the `opus` and `sonnet` aliases of the plugin's agents resolve it.
 - **Never lower the model or the effort in phases 2, 3, 6, 7.** One wrong subscript or sign costs far more than the extra reasoning.
 - **Why tables and figures, and build and `REVIEW` lines, are separate phases.** Each goes to the model that fits it. Tables (3) need every number and sign read from the image (Opus); figures (4) are mechanical cropping and merging (Sonnet). Phase 5 builds and fixes what the scripts find (Sonnet); phase 6 judges each `REVIEW` line against the page image (Opus). On TCVN 5574 a single Sonnet phase for build and `REVIEW` lines passed its gate while the review still found 33 content deviations among the 356 `REVIEW` lines it had judged.
 - Use xhigh/max effort only for an especially tangled equation page or table, not for a whole session.
@@ -56,7 +57,7 @@ Splitting into sessions:
   - phase 7 runs 2 or 3 reviewers **at the same time**, one per page range (they only read), each writing `REVIEW_REPORT.part<k>.md`; `qa/review_merge.py` merges them into `REVIEW_REPORT.md`.
 - **Phase 7 is always its own session.** On TCVN 2737 it was the separate review session that caught errors the building session had missed.
 
-Recommended in Claude Code: one **Coordinator** session (`/pdf-to-word:coordinate-standard "<file.pdf>"`, Sonnet 5.5, medium) runs every phase as a background agent and checks every gate itself; see `reference/running.md`. Each phase can also be run by hand with `/pdf-to-word:convert-standard "<work folder>"`.
+Recommended in Claude Code: one **Coordinator** session (`/pdf-to-word:coordinate-standard "<file.pdf>"`, Sonnet, medium) runs every phase as a background agent and checks every gate itself; see `reference/running.md`. Each phase can also be run by hand with `/pdf-to-word:convert-standard "<work folder>"`.
 
 ### Automatic gate: `qa/gate.py`
 
@@ -77,6 +78,7 @@ Each output line reads `CHECK <name>: PASS | FAIL | MANUAL | ACCEPTED`; the last
   - Examples from TCVN 2737: Table 4 repeats its header row on every page; Table F.10 has the exponent 10⁵ read as "105".
 - Equations are counted automatically in both the source and the output; no hand counting.
 - Gates 5 and 6 also compare the spaces of `out.pdf` with the visible spaces of `src.pdf` (`qa/wsdiff.py`: words as printed, punctuation kept, Symbol-font letters read as Greek). Each place where only the spaces differ (a space the build added, as in "(1) P" for "(1)P", or lost) fails the check until it is fixed (`no_space` in `standard.json`, `src.txt`) or, checked on the page, accepted under `gate_accept` → `"spacing source"` by the key the line prints.
+- Gates 5 and 6 also compare the paragraph breaks of `out_f.docx` with the line geometry of `src.pdf` (`qa/paras.py`): a source paragraph split in two (TCVN 1651-2:2018) or two paragraphs joined (TCVN 4453:1995) passes `textdiff.py`, which ignores breaks. Each place fails the check until `src.txt` is fixed or, checked on the page, it is accepted under `gate_accept` → `"paragraphs"` by its key.
 
 ---
 
@@ -132,7 +134,7 @@ Every turn of a session re-reads its whole context, so what enters the context i
 | `phases/phase-8.md` | Deliver and file | phase 8 |
 | `reference/src-syntax.md` | `ex/src.txt` syntax: headings, `@EQ`, `@TABLE`, `@GRID`, `@FIG`… | phases 1–6 |
 | `reference/standard-json.md` | `standard.json` keys, `gate_accept` | phases 0, 1, 3–6 |
-| `reference/lessons.md` | Lessons from TCVN 2737 and TCVN 5574 | the phase files point to the relevant ones |
+| `reference/lessons.md` | Lessons from real conversions (TCVN 2737, 5574, 10304, 9386, 5575) | the phase files point to the relevant ones |
 | `reference/running.md` | Machine setup, work folder and library layout, the Coordinator | the user, the Coordinator |
 | `reference/outputs.md` | Work folder layout, `REVIEW_REPORT.md` parts, library filing | the user, phase 8 |
 | `reference/troubleshooting.md` | Word access prompts, stopped runs, `setup.sh` warnings, old work folders | the user, the Coordinator |

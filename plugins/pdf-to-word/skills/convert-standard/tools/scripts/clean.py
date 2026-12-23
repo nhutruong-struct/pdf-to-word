@@ -1,13 +1,14 @@
 """draft.md -> src.txt : headings, cross-page joins, subscript fixes."""
 import re, sys
 
-lines = open(sys.argv[1]).read().split("\n")
+lines = open(sys.argv[1], encoding="utf-8").read().split("\n")
 out = []
 page = 0
 first_on_page = False
 import os
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts"))
 import stdcfg
+from subfix import fix_ten_power
 CFG = stdcfg.load()
 SKIP_PAGES = set(CFG["skip_pages"])
 
@@ -18,19 +19,15 @@ def fix_subs(t):
         a, b = m.group(1), m.group(2)
         if b.replace(" ", "") and set(b.replace(" ", "")) <= {","}:
             parts = a.split()
-            if len(parts) == len(b.split()) + 1 or len(parts) >= 2:
+            if len(parts) >= 2:
                 return "_{" + ",".join(parts) + "}"
             return "_{" + a + b.strip() + "}"
-        if b.startswith(","):
-            return "_{" + a + b + "}"
-        return "_{" + a + "," + b + "}" if False else "_{" + a + b + "}"
+        return "_{" + a + b + "}"
     prev = None
     while prev != t:
         prev = t
         t = re.sub(r"_\{([^{}]*)\}_\{([^{}]*)\}", merge, t)
-    # glue: "$X$là" -> "$X$ là"
-    t = re.sub(r"\$(?=[A-Za-zÀ-ỹđ(])", lambda m: "$", t)
-    return t
+    return fix_ten_power(t)   # "2 $10⋅^{−6}$" -> "$2⋅10^{−6}$", see subfix.py
 
 
 def space_math(t):
@@ -97,4 +94,4 @@ for raw in lines:
         first_on_page = False
         out.append(raw)
 
-open(sys.argv[2], "w").write("\n".join(out) + "\n")
+open(sys.argv[2], "w", encoding="utf-8").write("\n".join(out) + "\n")

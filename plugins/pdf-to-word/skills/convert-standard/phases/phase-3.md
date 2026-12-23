@@ -1,4 +1,4 @@
-# Phase 3. Tables — Opus 5.5, high
+# Phase 3. Tables — Opus, high
 
 Part of the pdf-to-word workflow. Read [`../WORKFLOW.md`](../WORKFLOW.md) sections 1–3 first.
 Also needed: `../reference/src-syntax.md` (`@TABLE`, `@GRID`), `../reference/standard-json.md` (`table_fix`, `landscape_tables`, `gate_accept`); in `../reference/lessons.md` the lessons on table borders and `gate_accept`.

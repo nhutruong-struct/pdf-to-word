@@ -9,7 +9,7 @@ import latex2mathml.converter as l2m
 from lxml import etree
 from docx.enum.section import WD_SECTION
 from docx.enum.table import WD_TABLE_ALIGNMENT, WD_CELL_VERTICAL_ALIGNMENT
-from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK, WD_TAB_ALIGNMENT, WD_TAB_LEADER, WD_LINE_SPACING
+from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK, WD_TAB_ALIGNMENT, WD_TAB_LEADER
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Pt, Cm, RGBColor, Emu
@@ -17,9 +17,11 @@ from docx.text.paragraph import Paragraph
 
 EX = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + "/ex"
 SRCPDF = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + "/src.pdf"
-OUT = sys.argv[1]
+# a relative output name is in the work folder, whatever the current folder is
+OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), sys.argv[1])
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts"))
 import stdcfg
+from subfix import OLD_10N
 CFG = stdcfg.load()
 
 FONT = "Times New Roman"
@@ -98,6 +100,16 @@ def fix_mathml(xml):
         mt = etree.Element("{%s}mtext" % MNS)
         mt.text = "  " if em >= 1.5 else (" " if em >= 0.9 else " ")
         ms.getparent().replace(ms, mt)
+    # \left( a-b \right): the XSL reads every <mo> between the fences as a separator (m:sepChr), so
+    # the "−" would be lost from the equation's text; keep the inside as one argument
+    for row in list(root.iter("{%s}mrow" % MNS)):
+        kids = list(row)
+        if (len(kids) > 3 and all(k.tag == "{%s}mo" % MNS and k.get("fence") == "true" for k in (kids[0], kids[-1]))
+                and kids[0].get("form") == "prefix" and kids[-1].get("form") == "postfix"):
+            inner = etree.Element("{%s}mrow" % MNS)
+            kids[0].addnext(inner)
+            for k in kids[1:-1]:
+                inner.append(k)
     # function names upright
     for mi in root.iter("{%s}mi" % MNS):
         if mi.text and len(mi.text) > 1:
@@ -113,6 +125,8 @@ def latex_to_omml(tex):
     # of \text (a real space in LaTeX) becomes "\ " ("\text{trong đó}" kept "trongđó" before)
     tex = TEXT_CMD.sub(lambda m: "\\mathrm{" + re.sub(r" +", r"\\ ", m.group(1)) + "}", tex)
     tex = tex.replace("\\text{", "\\mathrm{")
+    # latex2mathml drops the upright variant of one letter (\mathrm{x} came out italic): \mathrm{{x}}
+    tex = re.sub(r"\\mathrm\s*\{\s*([A-Za-zα-ωΑ-Ω])\s*\}", r"\\mathrm{{\1}}", tex)
     mml = l2m.convert(tex)
     root = fix_mathml(mml)
     om = XSL(root).getroot()
@@ -152,7 +166,7 @@ def add_omath(par, tex, size_pt):
 # ------------------------------------------------------------------ inline markup
 
 def fix_subs(t):
-    """X_{k t}_{,} -> X_{k,t};  X_{a}_{b} -> X_{ab}"""
+    """X_{k t}_{,} -> X_{k,t};  X_{a}_{b} -> X_{ab}.  Adds no character: "_{k t}" stays as typed."""
     def merge(m):
         a, b = m.group(1), m.group(2)
         bb = b.replace(" ", "")
@@ -164,14 +178,26 @@ def fix_subs(t):
     while prev != t:
         prev = t
         t = re.sub(r"_\{([^{}]*)\}_\{([^{}]*)\}", merge, t)
-    t = re.sub(r"_\{(\w) (\w)\}", r"_{\1,\2}", t)
     prev = None
     while prev != t:
         prev = t
         t = re.sub(r"\^\{([^{}]*)\}\^\{([^{}]*)\}", r"^{\1\2}", t)
-    # "2 $10⋅^{−6}$" -> "$2⋅10^{−6}$"
-    t = re.sub(r"(\d+(?:,\d+)?) \$10⋅\^\{([^{}]*)\}\$", r"$\1⋅10^{\2}$", t)
     return t
+
+
+# "2 $10⋅^{−6}$" is the text layer's order for "2⋅10^{−6}". extract.py and clean.py repair it in
+# tables.json and src.txt, where it can be checked (subfix.py); the build no longer moves the sign
+# and drops the space itself. Gate 5 fails on the old form; this warns while building.
+_warned = set()
+
+
+def warn_10n(t):
+    for m in OLD_10N.finditer(t):
+        if m.group(0) not in _warned:
+            _warned.add(m.group(0))
+            print(f"WARN not repaired: {m.group(0)!r} (src.txt or tables.json); sweep.py "
+                  r"'(\d+(?:,\d+)?) \$10⋅\^\{([^{}]*)\}\$' '$\1⋅10^{\2}$' lists it, checked against the page",
+                  file=sys.stderr)
 
 
 GLUE_SPLIT = {"Khôngđược": "Không được", "Loạimái": "Loại mái", "Sửdụng": "Sử dụng", "bằngnội": "bằng nội",
@@ -198,11 +224,8 @@ def space_math(t):
     for i in range(1, len(parts), 2):
         m, after = parts[i], parts[i + 1]
         attach = re.match(r"\s*(\{\}|[_^'])", m) is not None
-        if attach:
-            pass
-        elif s and re.search(r"[A-Za-zÀ-ỹđĐ,;:]$", s):
-            s += " "      # a digit stays glued: "0,1$g$", "25$d$" are products as the page prints them
-        elif s and re.search(r"[A-Za-zÀ-ỹđĐ.,;:]\*{1,2}$", s):
+        # a digit stays glued: "0,1$g$", "25$d$" are products as the page prints them
+        if not attach and s and (re.search(r"[A-Za-zÀ-ỹđĐ,;:]$", s) or re.search(r"[A-Za-zÀ-ỹđĐ.,;:]\*{1,2}$", s)):
             s += " "
         s += "$" + m + "$"
         if after and re.match(r"\*{0,2}[A-Za-zÀ-ỹđĐ]", after):
@@ -260,14 +283,16 @@ PULL = r"[^\sÀ-ÖØ-öø-ɏḀ-ỿ]"   # a character a script may pull into mat
 
 
 def spacing_rules(t):
+    warn_10n(t)
     t = fix_subs(t)
     t = GLUE_RE.sub(lambda m: GLUE_SPLIT[m.group(1)], t)
     t = re.sub(r"(?<=[A-Za-zÀ-ỹđ])\*\*\(", "** (", t)
     # a script the extraction wrote after a letter ("x${}_{y}$") takes the letter into the math;
     # not an accented Latin letter, which ends a word ("thử${}^{1)}$" stays "thử" + superscript:
     # pulling the "ử" into the math printed "th ử")
-    t = re.sub(r"\*\*([^*$]*?)(%s)\*\*\s*\$\{\}([_^]\{[^}]*\})\$" % PULL, r"**\1**$\2\3$", t)
-    t = re.sub(r"(%s)\$\{\}([_^]\{[^}]*\})\$" % PULL, r"$\1\2$", t)
+    # Only a lone character: the last letter of a word stays ("mm${}^{2}$" printed "m m²")
+    t = re.sub(r"\*\*([^*$]*?)(?<![%s])(%s)\*\*\s*\$\{\}([_^]\{[^}]*\})\$" % (LETTER, PULL), r"**\1**$\2\3$", t)
+    t = re.sub(r"(?<![%s])(%s)\$\{\}([_^]\{[^}]*\})\$" % (LETTER, PULL), r"$\1\2$", t)
     t = t.replace("**  **", " ").replace("****", "")
     # punctuation / relational operators stuck at the end of a math segment
     t = re.sub(r"\$([^$]+?)\s*([.,;:])\$", r"$\1$\2", t)
@@ -285,7 +310,8 @@ def spacing_rules(t):
     return t
 
 
-UPRIGHT_CMD = re.compile(r"\\(?:mathrm|text|textrm|operatorname|mathup)\s*\{([^{}]*)\}")
+# one level of braces inside: "\mathrm{m^{2}}" (it printed "mathrmm" before)
+UPRIGHT_CMD = re.compile(r"\\(?:mathrm|text|textrm|operatorname|mathup)\s*\{((?:[^{}]|\{[^{}]*\})*)\}")
 RELATION = re.compile(r"(?<=\S)[ ]*([=<>≤≥≈≠])[ ]*(?=\S)")
 # a binary + − ± ∓ between two operands ("1,2−0,5β" -> "1,2 − 0,5β"); a sign at the start, after
 # "(", a relation, a comma or another operator is unary and stays glued ("= −1", "(−2")
@@ -384,7 +410,10 @@ def tokenize_math(s):
     return out
 
 
-COMPLEX = re.compile(r"\\(frac|sqrt|sum|left|bar|overline|int|dfrac|tfrac)")
+# set as OMML, not as runs: also a stacked script with an empty base ("40${}^{+100}_{0}$", a
+# tolerance), which runs printed "+1000"
+COMPLEX = re.compile(r"\\(frac|sqrt|sum|left|bar|overline|int|dfrac|tfrac|underset|overset|stackrel)"
+                     r"|\{\}\s*(?:\^\{[^{}]*\}\s*_|_\{[^{}]*\}\s*\^)")
 CELL_MATH = re.compile(r"\$([^$]+)\$\s*([.,;:]?)")
 CELL_DISPLAY = re.compile(r"\\(frac|dfrac|tfrac|sqrt|sum|int)")   # what a display equation sets larger
 
@@ -512,12 +541,6 @@ def para_border(p, side, sz=8, color="000000", space=1):
     bdr.append(e)
 
 
-def para_shade(p, color):
-    pPr = p._p.get_or_add_pPr()
-    s = OxmlElement("w:shd"); s.set(qn("w:val"), "clear"); s.set(qn("w:color"), "auto"); s.set(qn("w:fill"), color)
-    pPr.append(s)
-
-
 # ------------------------------------------------------------------ document setup
 
 def setup_styles(doc):
@@ -627,7 +650,7 @@ def build_header_footer(sec, text_w=TEXT_W):
     fp = f.paragraphs[0]
     fp.alignment = WD_ALIGN_PARAGRAPH.CENTER
     fp.paragraph_format.space_after = Pt(0)
-    rr = add_field(fp, "PAGE", "1")
+    add_field(fp, "PAGE", "1")
     for r in fp.runs:
         r.font.size = Pt(10)
 
@@ -639,7 +662,6 @@ def build_cover(doc):
     setup_section(sec)
     sec.left_margin = sec.right_margin = Cm(2.0)
     sec.top_margin = Cm(1.5); sec.bottom_margin = Cm(1.5)
-    W = PAGE_W - Cm(4.0)
 
     def para(text="", size=12, bold=False, italic=False, align=WD_ALIGN_PARAGRAPH.CENTER, before=0, after=0, color=None):
         p = doc.add_paragraph()
@@ -654,14 +676,19 @@ def build_cover(doc):
                 r.font.color.rgb = RGBColor.from_string(color)
         return p
 
+    # top line: the emblem letters and the kind of document (standard.json "cover_emblem",
+    # "cover_kind"); with no emblem the kind is centred alone (a QCVN, an older "TIÊU CHUẨN VIỆT NAM")
+    emblem, kind = CFG["cover_emblem"], CFG["cover_kind"]
     p = doc.paragraphs[0] if doc.paragraphs else doc.add_paragraph()
-    p.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.LEFT
+    p.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.LEFT if emblem else WD_ALIGN_PARAGRAPH.CENTER
     p.paragraph_format.space_after = Pt(0)
-    p.paragraph_format.tab_stops.add_tab_stop(Cm(4.2), WD_TAB_ALIGNMENT.LEFT)
-    r = p.add_run("T C V N"); r.bold = True; r.font.size = Pt(30); r.font.name = "Arial"
-    r.font.color.rgb = RGBColor(0x1F, 0x3A, 0x68)
-    r = p.add_run("\tTIÊU CHUẨN QUỐC GIA"); r.bold = True; r.font.size = Pt(13); r.font.name = "Arial"
-    r.font.color.rgb = RGBColor(0x1F, 0x3A, 0x68)
+    if emblem:
+        p.paragraph_format.tab_stops.add_tab_stop(Cm(4.2), WD_TAB_ALIGNMENT.LEFT)
+        r = p.add_run(emblem); r.bold = True; r.font.size = Pt(30); r.font.name = "Arial"
+        r.font.color.rgb = RGBColor(0x1F, 0x3A, 0x68)
+    if kind:
+        r = p.add_run(("\t" if emblem else "") + kind); r.bold = True; r.font.size = Pt(13); r.font.name = "Arial"
+        r.font.color.rgb = RGBColor(0x1F, 0x3A, 0x68)
     band = para(after=0)
     para_border(band, "bottom", sz=96, color="F5C400", space=0)
     band.paragraph_format.line_spacing = Pt(4)
@@ -711,9 +738,6 @@ def merge_continuations(items, tables):
                 out[-1] = ("TABLE", merged)
                 continue
             out[-1] = ("CAP", out[-1][1])
-        if it[0] == "CAPCONT":
-            out.append(it)
-            continue
         out.append(it)
     return [("CAP", x[1]) if x[0] == "CAPCONT" else x for x in out]
 
@@ -1083,15 +1107,6 @@ def autocrop(pix):
     return fitz.IRect(max(0, x0 - pad), max(0, y0 - pad), min(w, x1 + pad + 1), min(h, y1 + pad + 1))
 
 
-def figure_png(name):
-    pix = fitz.Pixmap(f"{EX}/img/{name}.png")
-    if pix.alpha:
-        pix = fitz.Pixmap(pix, 0)
-    r = autocrop(pix)
-    sub = fitz.Pixmap(pix, r) if hasattr(fitz.Pixmap, "__init__") else pix
-    return sub, r
-
-
 def crop_pixmap(pix, r):
     out = fitz.Pixmap(pix.colorspace, r, pix.alpha)
     out.copy(pix, r)
@@ -1104,7 +1119,7 @@ def add_figure(doc, name, max_w_pt=None, scale=1.0):
         pix = fitz.Pixmap(pix, 0)
     r = autocrop(pix)
     sub = crop_pixmap(pix, r)
-    sub.set_origin(0, 0) if hasattr(sub, "set_origin") else None
+    sub.set_origin(0, 0)
     data = sub.tobytes("png")
     w_pt = r.width * 72 / 300.0
     max_w = max_w_pt or TEXT_W_PT
@@ -1175,7 +1190,7 @@ def build_grid(doc, widths, rows, hdr):
                 if lead:
                     par.paragraph_format.left_indent = Cm(0.5)
                 if not add_cell_math(par, part.strip(), TABLE_PT):
-                    add_runs(par, part.strip(), size=TABLE_PT, bold=(r < hdr and False))
+                    add_runs(par, part.strip(), size=TABLE_PT)
     for row in tbl.rows:
         for cell in row.cells:
             set_cell_border(cell, top=True, bottom=True, left=True, right=True)
@@ -1345,7 +1360,7 @@ def load_eqs():
     eqs = {}
     if not os.path.exists(f"{EX}/eqs.txt"):  # phase 1 builds before any equation is typed
         return eqs
-    for line in open(f"{EX}/eqs.txt"):
+    for line in open(f"{EX}/eqs.txt", encoding="utf-8"):
         if not line.strip() or line.startswith("#"):
             continue
         name, num, tex = [x.strip() for x in line.split("|", 2)]
@@ -1426,8 +1441,8 @@ CLAUSE_RE = re.compile(r"^\*\*((?:\d+|[A-Z])(?:\.\d+)+)\*\*\s*(.*)$")
 
 def main():
     eqs = load_eqs()
-    tables = json.load(open(f"{EX}/tables.json"))
-    src = [l.rstrip("\n") for l in open(f"{EX}/src.txt")]
+    tables = json.load(open(f"{EX}/tables.json", encoding="utf-8"))
+    src = [l.rstrip("\n") for l in open(f"{EX}/src.txt", encoding="utf-8")]
     # pass 1: items
     items = []
     for line in src:
@@ -1459,15 +1474,16 @@ def main():
     levels = int(CFG["toc_levels"])
     add_field(tp, f'TOC \\o "1-{levels}" \\h \\z \\u', "Nhấn chuột phải → Update Field để cập nhật mục lục.")
     pb = doc.add_paragraph(); pb.add_run().add_break(WD_BREAK.PAGE)
-    p = doc.add_paragraph()
-    r = p.add_run("Lời nói đầu"); r.bold = True; r.font.size = Pt(14)
-    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p.paragraph_format.space_after = Pt(12)
-    if CFG["foreword_in_toc"]:   # outline level 1: the TOC field (\u) lists it, the look stays
-        ol = OxmlElement("w:outlineLvl"); ol.set(qn("w:val"), "0"); p._p.get_or_add_pPr().append(ol)
-    for t in CFG["foreword"]:
-        add_runs(doc.add_paragraph(), t)   # **bold**, *italic*, \* and $math$ as in src.txt
-    pb = doc.add_paragraph(); pb.add_run().add_break(WD_BREAK.PAGE)
+    if CFG["foreword"]:   # a source with no foreword gets no "Lời nói đầu" heading and no page for it
+        p = doc.add_paragraph()
+        r = p.add_run("Lời nói đầu"); r.bold = True; r.font.size = Pt(14)
+        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p.paragraph_format.space_after = Pt(12)
+        if CFG["foreword_in_toc"]:   # outline level 1: the TOC field (\u) lists it, the look stays
+            ol = OxmlElement("w:outlineLvl"); ol.set(qn("w:val"), "0"); p._p.get_or_add_pPr().append(ol)
+        for t in CFG["foreword"]:
+            add_runs(doc.add_paragraph(), t)   # **bold**, *italic*, \* and $math$ as in src.txt
+        pb = doc.add_paragraph(); pb.add_run().add_break(WD_BREAK.PAGE)
 
     i = 0
     last_was_fig = False
@@ -1488,7 +1504,7 @@ def main():
             continue
         if kind == "CAP":
             p = doc.add_paragraph(style=doc.styles["Caption TCVN"])
-            add_runs(p, val.replace("**", "") if False else val)
+            add_runs(p, val)
             nxt = items[i] if i < len(items) else (None, "")
             if nxt[0] == "TABLE" or str(nxt[1]).startswith(("@R ", "@GRID", "@TABLE")):
                 keep_next(p)
@@ -1676,10 +1692,7 @@ def main():
             pf = p.paragraph_format
             pf.left_indent = Cm(0.75); pf.first_line_indent = Cm(-0.75); pf.space_after = Pt(3)
             pf.tab_stops.add_tab_stop(Cm(0.75))
-            mk = m.group(1)
-            if mk in ("-", "−"):
-                mk = "–"
-            p.add_run(mk + "\t")
+            p.add_run(m.group(1) + "\t")   # the marker as src.txt has it: "−" is not "–" (lessons.md)
             add_runs(p, m.group(2))
             continue
         p = doc.add_paragraph()
@@ -1694,7 +1707,9 @@ def main():
         if cs.get(qn("w:name")) == "compatibilityMode":
             cs.set(qn("w:val"), "15")
     doc.core_properties.title = CFG["doc_title"]
-    doc.core_properties.subject = "Tiêu chuẩn quốc gia"
+    doc.core_properties.subject = CFG["doc_subject"]
+    doc.core_properties.author = CFG["doc_author"]   # python-docx's template says "python-docx"
+    doc.core_properties.last_modified_by = CFG["doc_author"]
     doc.save(OUT)
 
 

@@ -1,4 +1,4 @@
-# Phase 5. Build and automatic checks — Sonnet 5.5, high
+# Phase 5. Build and automatic checks — Sonnet, high
 
 Part of the pdf-to-word workflow. Read [`../WORKFLOW.md`](../WORKFLOW.md) sections 1–3 first.
 Also needed: `../reference/src-syntax.md`, `../reference/standard-json.md`; in `../reference/lessons.md` the TCVN 5574 lessons on layout options, patch scripts, lost spaces, dashes and Word's folder access.
@@ -25,11 +25,14 @@ Run the full set of checks (`venv/bin/python qa/gate.py 5` runs them all except 
 | Spacing | `venv/bin/python qa/spacing.py out_f.docx` | `glued: 0`, or every line left checked by eye and listed under `gate_accept` `spacing` (for example a symbol times a variable, `R_bt b`). Lines with `[relation]`, `[paren]`, `[symbol]`, `[dash]` come from spacing rules: a relation sign without spaces, a word glued to "(" or ")", a word glued to a symbol or a prime, a dash glued to a word ("−theo"). Fix them in `src.txt` where the source image shows a space; a sweep for the same pattern (`scripts/sweep.py`) usually finds more |
 | Characters | `venv/bin/python qa/charset.py out_f.docx` | `suspects: 0`, or every line left checked by eye and listed under `gate_accept` `charset` (as in phase 1) |
 | Structure | `venv/bin/python qa/structure.py out_f.docx` | `differences 0` |
+| Exponent order | gate 5 check `exponent 10^n order` (no separate command) | `left: 0`: no "2 $10⋅^{−6}$" (the text layer's order for "2⋅10^{−6}") is left in `ex/src.txt` or `ex/tables.json`. `extract.py` and `clean.py` repair it; a `@GRID` cell, a hand edit or a work folder made before need `venv/bin/python scripts/sweep.py '(\d+(?:,\d+)?) \$10⋅\^\{([^{}]*)\}\$' '$\1⋅10^{\2}$'` (dry run, check the hits on the page, then `--apply`) |
+| List markers | `venv/bin/python qa/listmarks.py out_f.docx` | `differences: 0`: every list item of `src.txt` keeps its marker ("−" is not "–"); `textdiff.py` does not compare them |
 | Unjoined lines | `venv/bin/python qa/wraps.py` | `unjoined: 0`, or each pair checked and listed under `gate_accept` `wraps` (as in phase 1) |
 | Equations | `qa/eqsheet.py out.pdf`, `qa/greek.py out.pdf` | As in phase 2 |
 | Tables | `qa/tabcmp.py out_f.docx`, `qa/tabwords.py out_f.docx` | As in phase 3 |
 | Figures | `gate.py 5` | Every figure image present (phase 4) |
 | Spacing against the source | `venv/bin/python qa/wsdiff.py out.pdf` | `spacing places: 0`: no place where only the spaces of `out.pdf` differ from the visible spaces of `src.pdf`; fix them (`no_space`, `src.txt`) or, checked on the page, list the printed `[key]` under `gate_accept` `spacing source` |
+| Paragraph breaks | `venv/bin/python qa/paras.py out_f.docx` | `paragraph places: 0`: no source paragraph split in two in the docx (`SPLIT`: a line under a full justified line at the normal pitch starts a docx paragraph) and no two joined (`JOINED`: a line under a short line, under one that stops before the margin with a paragraph space, or after a blank line, goes on inside a docx paragraph). It cannot judge a break with no paragraph space under a nearly full line: the review still looks there. Fix `src.txt` (join the lines, or break the line) or, checked on the page, list the printed `[key]` under `gate_accept` `paragraphs` |
 | Layout | `scripts/pages.py` or `scripts/side2.py` at low resolution to skim pages, `scripts/zoom.py` for a closer look at one place | All table borders present, equation numbers right-aligned, no cropped figure, no stray blank page |
 
 Spaces the build adds pass `textdiff.py` (it ignores spaces) and `spacing.py` (it only finds glued words): `build.py` puts a space after ")", "," and "." before a letter and around a relation sign next to inline math. `wsdiff.py` catches them: it compares the words of both PDFs as printed, by character geometry (on TCVN 9386:2012 the build had spaced 664 "(1)P" the source prints glued; `wsdiff.py` lists such places with the key to accept or fix). Where the source prints a pattern glued, list it under `no_space` in `standard.json` (`../reference/standard-json.md`) and rebuild; do not patch `out.docx`.

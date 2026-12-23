@@ -56,7 +56,7 @@ def find_y(page, text, after):
 
 
 def main():
-    rects = json.load(open(EX + "/rects.json"))
+    rects = json.load(open(EX + "/rects.json", encoding="utf-8"))
     doc = fitz.open(ROOT + "/src.pdf")
     out = open(EX + "/src.txt", encoding="utf-8").read().split("\n")
     for key, opt in CFG["merge_figs"].items():
@@ -104,7 +104,7 @@ def main():
               + (f"; pieces below the legend left as they are: {later}" if later else ""))
         out[start:stop] = [f"@FIG {name}"]
     open(EX + "/src.txt", "w", encoding="utf-8").write("\n".join(out))
-    json.dump(rects, open(EX + "/rects.json", "w"), ensure_ascii=False)
+    json.dump(rects, open(EX + "/rects.json", "w", encoding="utf-8"), ensure_ascii=False)
 
 
 main()

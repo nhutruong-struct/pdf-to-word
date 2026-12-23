@@ -18,7 +18,6 @@ the same in the lane and in the whole document unless the hunk touches the lane'
 import os
 import fitz, json, re, sys, difflib, unicodedata
 import docx
-from docx.oxml.ns import qn
 S = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + '/'
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts"))
 import stdcfg
@@ -26,7 +25,7 @@ CFG = stdcfg.load()
 import outfile  # full output to qa/out/textdiff.txt; --all prints it all
 outfile.capture("textdiff", lambda l: l.startswith("REVIEW"), lambda l: l.startswith("groups "))
 OUT = sys.argv[1]
-R = json.load(open(S + 'ex/rects.json'))
+R = json.load(open(S + 'ex/rects.json', encoding='utf-8'))
 src = fitz.open(S + 'src.pdf')
 TOK = re.compile(r"\d+(?:,\d+)*|[A-Za-zÀ-ỹđĐ]+")
 
@@ -96,7 +95,9 @@ for el in body.iterchildren():
         if LANE and not started:
             if el.find(f'.//{W}br') is not None and not ''.join(el.itertext()).strip():
                 breaks += 1
-                started = breaks >= 2   # the body starts after the foreword's page break
+                # the body starts after the foreword's page break (build.py writes no foreword
+                # page when standard.json has none: then right after the TOC's)
+                started = breaks >= (2 if CFG["foreword"] else 1)
             continue
         if el.find('.//{http://schemas.openxmlformats.org/officeDocument/2006/math}oMathPara') is not None:
             continue
@@ -105,7 +106,7 @@ for el in body.iterchildren():
         if started:
             for w in toks(txt):
                 otoks.append(w); oloc.append(txt[:60])
-json.dump({'s': stoks, 'sl': sloc, 'o': otoks, 'ol': oloc, 'lo': LO, 'hi': HI}, open(S + 'qa/toks.json', 'w'), ensure_ascii=False)
+json.dump({'s': stoks, 'sl': sloc, 'o': otoks, 'ol': oloc, 'lo': LO, 'hi': HI}, open(S + 'qa/toks.json', 'w', encoding='utf-8'), ensure_ascii=False)
 print(HI - LO, len(otoks))
 sm = difflib.SequenceMatcher(None, stoks[LO:HI], otoks, autojunk=False)
 # Group hunks closer than GAP tokens; a group whose letters are the same multiset on both sides

@@ -6,6 +6,39 @@ Each release has an optional one-line summary, then its changes under **Added** 
 
 ## Unreleased
 
+## 3.1.0 – 2026-12-23
+
+Lessons from five conversions (TCVN 1651-1:2018, TCVN 1651-2:2018, TCVN 9363:2012, TCVN 4453:1995 and QCVN 03:2022/BXD), and a cleanup of the tools.
+
+### Added
+
+- Gates 5 and 6 compare paragraph breaks with the new `qa/paras.py`: from the line geometry of `src.pdf` (a full line followed by one at the left margin at the normal pitch continues the paragraph; a line under a short line, under one that stops before the margin with a paragraph space, or after a blank line starts one) it reports a source paragraph split in two in the docx (`PARA p<n> SPLIT`) and two source paragraphs joined (`PARA p<n> JOINED`). Those passed every check before; only the review found them. Tried on the real files: it reports the two splits of TCVN 1651-2:2018 (its phase-5 `src.txt`) and the three joins of TCVN 4453:1995 (made again in a copy of its Word file), and nothing in the five final Word files. It misses a join where the source sets no paragraph space and the line before is nearly full, and a split under a line that is not full. Accept a checked place under the `gate_accept` key `"paragraphs"`.
+- Gate 0 measures the text block of the body pages (`CHECK text margins`) and fails when `standard.json` `margin_left`, `margin_right` and `mirror_margins` (new keys, default 56.7, 42.6 and mirrored, the A4 layout the tools assumed) differ from it, with the measured values to copy.
+- `standard.json` keys for the build: `cover_emblem` and `cover_kind` (cover line, default "T C V N" and "TIÊU CHUẨN QUỐC GIA"; an empty emblem centres the kind alone, as a QCVN cover does) and `doc_subject` / `doc_author` (document properties, default "Tiêu chuẩn quốc gia" and empty).
+- `scripts/sweep.py --literal` takes the replacement as plain text, so a LaTeX command such as `\mathrm` needs no escaping; a bad replacement says how to write a backslash.
+
+### Changed
+
+- Code cleanup in the tools, with no change to their output: unused imports, functions and variables, dead branches and no-op statements are gone; text files are opened as UTF-8 explicitly instead of relying on Python's UTF-8 mode; `qa/tabcmp.py` and `qa/tabwords.py` read the source tables once when table keys are given; `qa/tabwords.py` has a docstring and `qa/review_merge.py` names gate 7.
+- Docs: `docs/code-review.md` logs each code review (the commit reviewed, the cleanups done, the findings still open), so the next review starts from there; `AGENTS.md` and `docs/development.md` point to it.
+- Prompts audited for current models: phase tables, headings and model hints name Opus and Sonnet without a version, as the agents' `opus` and `sonnet` aliases run them (each phase keeps its tier and effort); `standard-phase-sonnet` lists filing as phase 8; `convert-standard` cuts phase 6 of a long standard by about 100 `REVIEW` lines, as WORKFLOW.md does; WORKFLOW.md drops its stale 2.6 version line.
+
+### Fixed
+
+- `scripts/extract.py` lists what the page analysis left out (hidden text, chart labels, rejected uncaptioned tables, tables it could not read) after its page numbers; it dropped them silently.
+- `qa/greekctx.py` reads the pages and lane part that `qa/greek.py` counts (from `first_body_page`, in a lane only its own part) instead of skipping a fixed 5 pages of the whole PDF.
+- `qa/gate.py` 2–6 report the missing files instead of stopping with a `ValueError` in a folder with none of `ex/src.txt`, `ex/eqs.txt` and `standard.json`.
+- `scripts/build.py` no longer changes source text silently: a list item typed with "−" or "-" in `src.txt` keeps that marker instead of being printed with "–" (278 items in TCVN 5575:2024, where the page prints the Symbol-font minus), and a subscript `_{k t}` is no longer printed "k,t" with a comma `src.txt` does not have. Gate 5 checks the list markers with the new `qa/listmarks.py`, since `textdiff.py` compares words and numbers only. Rebuilding a work folder changes those markers in the Word file.
+- `qa/gate.py` works on Windows without `PYTHONUTF8=1`: it starts each check with UTF-8 output and reads it as UTF-8, and writes UTF-8 to a console with a legacy code page. Before, a check that printed Vietnamese or Greek (charset, unjoined lines) stopped with `UnicodeEncodeError` and the gate showed FAIL with an empty detail.
+- `scripts/build.py` no longer rewrites "2 $10⋅^{−6}$" into "$2⋅10^{−6}$" silently (it moved a sign and dropped a space, and nothing reported it). `scripts/extract.py` makes that repair in the table cells of `ex/tables.json` and `scripts/clean.py` in `ex/src.txt` (one shared function, `scripts/subfix.py`), so both show it. Gate 5 has a new check, `exponent 10^n order`, that fails when the old form is left in `src.txt` or `tables.json` (a `@GRID` cell, a hand edit, a work folder made before); `sweep.py` repairs it. The build only warns.
+- `qa/structure.py` reads clause numbers in regular weight at the left margin when no clause number of the source is bold (it found 0 in TCVN 9363:2012 and TCVN 4453:1995 and failed gate 1), drops the running header and footer by `header_y` / `footer_y` instead of a fixed 50 pt band, and reads a caption with "−" (U+2212) after its number.
+- `scripts/build.py` writes the Word file into the work folder (it wrote it into the current folder), sets no "Lời nói đầu" page when `foreword` is empty, and takes the cover line and document properties from the new `standard.json` keys (a QCVN cover printed "T C V N TIÊU CHUẨN QUỐC GIA"). Rebuilding a work folder with an empty `foreword` drops that page.
+- `scripts/build.py` math: a script after a word pulls only a lone character into the math ("mm${}^{2}$" printed "m m²"); `\mathrm{m^{2}}` (braces inside) is set upright instead of printing "mathrmm"; a stacked script with an empty base (`40${}^{+100}_{0}$`, a tolerance) and `\underset`, `\overset`, `\stackrel` are set as an equation, not as runs that printed "+1000"; `\mathrm{x}` with one letter is upright in equations; `\left(a-b\right)` keeps the "−" in the equation instead of making it the delimiter's separator. The five Word files rebuilt from their work folders show no other change.
+- `scripts/extract.py` reads page 1 when `first_body_page` is 1 (a source with no cover page lost its first page), takes the text block from the new margin keys instead of fixed A4 margins (a wider margin made every line `> `), keeps the space after a Symbol-font sign that starts a span ("≤ 0,25" became "≤0,25" in table cells), and lists the math glyphs it cannot read (a stacked tolerance such as +100 over 0 in a subset Cambria Math font) with their page and position, which it dropped silently.
+- `qa/textdiff.py` in a lane starts at the first heading when the standard has no foreword (it waited for a second section break).
+- `qa/greek.py`, `qa/tabwords.py` and `qa/usage.py` write UTF-8 to a console with a legacy code page (they stopped with `UnicodeEncodeError` on Windows without `PYTHONUTF8=1`); `qa/greek.py` counts ϕ, ϑ and ϵ apart from φ, θ and ε in `out.pdf` (NFKC made the φ and ϕ rows the same whichever was typed).
+- `qa/usage.py --since` reads the time on this computer's clock; it was UTC, so a start time typed from the clock skipped the sessions of the hours between.
+
 ## 3.0.0 – 2026-12-18
 
 The plugin is renamed from `struct-pdf-to-word` to `pdf-to-word`: existing installations must be removed and installed again under the new name.

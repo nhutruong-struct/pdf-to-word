@@ -1,4 +1,4 @@
-# Phase 7. Independent review — Opus 5.5, high, new session
+# Phase 7. Independent review — Opus, high, new session
 
 Part of the pdf-to-word workflow. Read [`../WORKFLOW.md`](../WORKFLOW.md) sections 1–3 first.
 

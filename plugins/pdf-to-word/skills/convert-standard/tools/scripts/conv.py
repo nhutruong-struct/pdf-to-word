@@ -7,7 +7,6 @@ import io
 import re
 import sys
 import statistics
-from copy import deepcopy
 
 import fitz
 import docx
@@ -24,18 +23,26 @@ if len(sys.argv) > 3:
     ONLY = range(int(a), int(b) + 1)
 
 PAGE_W, PAGE_H = 595.3, 842.0
-INSIDE, OUTSIDE = 56.7, 42.6
 COL_LEFT, COL_RIGHT = 42.6, PAGE_W - 41.6
-WPJ = False
 import os
 MARK = os.environ.get("MARK") == "1"
 SLACK = 1.0  # source Word compressed justified spaces slightly; give lines room
 TOP, BOTTOM = 50.0, 40.0
-TEXT_W = PAGE_W - INSIDE - OUTSIDE
 import stdcfg  # scripts/ is on sys.path whether conv.py runs alone or is exec'd by extract.py
 _CFG = stdcfg.load()
 HEADER_Y, FOOTER_Y = float(_CFG["header_y"]), float(_CFG["footer_y"])
 PAGE_OFFSET = int(_CFG["page_offset"])  # printed page number = PDF page + PAGE_OFFSET
+# text block of the source (standard.json margin_left, margin_right: pt from the page edges on an
+# odd printed page; with mirror_margins the even pages swap them). The defaults are the A4 layout
+# of TCVN standards, inside 56.7 pt and outside 42.6 pt.
+MARGIN_L, MARGIN_R = float(_CFG["margin_left"]), float(_CFG["margin_right"])
+MIRROR = bool(_CFG["mirror_margins"])
+
+
+def text_cols(page_w, printed):
+    """(left, right) x of the text block on a page of width page_w with this printed page number."""
+    ml, mr = (MARGIN_R, MARGIN_L) if MIRROR and printed % 2 == 0 else (MARGIN_L, MARGIN_R)
+    return ml, page_w - mr
 DPI_FIG = 250
 DPI_EQ = 300
 BOX_RATIO = 0.80  # baseline sits this far down an exact-height line box
@@ -123,7 +130,7 @@ def nearest(vals, v):
 
 # ---------------------------------------------------------------- spans/lines
 class Span:
-    __slots__ = ("text", "font", "size", "bbox", "base", "color", "fam", "bold", "italic", "symfont", "cs", "nat", "nch", "sdef", "raw", "x1t")
+    __slots__ = ("text", "font", "size", "bbox", "base", "color", "fam", "bold", "italic", "symfont", "cs", "nat", "nch", "sdef", "raw", "x1t", "lead")
 
     def __init__(self, s):
         self.raw = s
@@ -147,7 +154,10 @@ class Span:
         lead = 0
         while lead < len(ch) and ch[lead]["c"] == " ":
             lead += 1
-        if 0 < lead < len(ch) and len(self.text) == len(ch):
+        # leading spaces are cut so the box starts at the first glyph; `lead` remembers that the
+        # span began with a space ("≤" in the Symbol font, then " 0,25": extract.py keeps "≤ 0,25")
+        self.lead = 0 < lead < len(ch) and len(self.text) == len(ch)
+        if self.lead:
             self.bbox.x0 = ch[lead]["bbox"][0]
             self.text = self.text[lead:]
         self.base = s["origin"][1]
@@ -304,9 +314,7 @@ def table_has_art(r, drawings, page):
 
 
 def is_textlike(ln):
-    words = re.findall(r"[a-zà-ỹđ]{2,}", ln.text.lower())
-    viet = [w for w in words if len(w) >= 2]
-    return len(viet) >= 4
+    return len(re.findall(r"[a-zà-ỹđ]{2,}", ln.text.lower())) >= 4
 
 
 GLYPH_FIX = {148: "≤", 149: "≥", 194: "·"}  # Arial glyphs whose ToUnicode maps to space
@@ -534,7 +542,7 @@ def analyse(page, pno):
         regions = out
     figs, smalls, rules = [], [], []
     for r in regions:
-        if r.height < 3.0 and r.width > 200 and not any(min(r.y1, ln.y1) > max(r.y0, ln.y0) for ln in []):
+        if r.height < 3.0 and r.width > 200:
             rules.append(r)
         elif r.height < 3.0 or (r.width < 30 and r.height < 30 and not any(r.intersects(i) for i in imgs)):
             smalls.append(r)  # rules, fraction bars, underlines, tiny marks
@@ -558,8 +566,8 @@ def analyse(page, pno):
     covers = [fitz.Rect(d["rect"]) for d in drawings if d.get("type") == "f" and d.get("fill") == (1.0, 1.0, 1.0)
               and fitz.Rect(d["rect"]).y0 < HEADER_Y and fitz.Rect(d["rect"]).width > 50]
     printed = pno + PAGE_OFFSET
-    col_l = INSIDE if printed % 2 == 1 else OUTSIDE
-    col_r = PAGE_W - (OUTSIDE if printed % 2 == 1 else INSIDE) + SLACK
+    col_l, col_r = text_cols(page.rect.width, printed)
+    col_r += SLACK
 
     free = [s for s in spans if not any(center_in(s.bbox, tb) for tb in tboxes)]
     lines = build_lines(free)
@@ -603,7 +611,7 @@ def analyse(page, pno):
             continue
         txt = ln.text.rstrip()
         seed = False
-        if EQNUM.search(txt) and ln.x1 > PAGE_W - 140:
+        if EQNUM.search(txt) and ln.x1 > page.rect.width - 140:
             num_x = None
             for sp in reversed(ln.spans):
                 if "(" in sp.text:
@@ -854,9 +862,8 @@ def para_format(p, lines, left, right, pitch, space_before, cell=False):
         pf.left_indent = Pt(round(ind_left + base, 1))
     if abs(ind_first - ind_left) > 0.5:
         pf.first_line_indent = Pt(round(ind_first - ind_left, 1))
-    if len(lines) > 1 or (WPJ and not cell and x1s[0] > right - 60):
+    if len(lines) > 1:
         p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
-        # justified paragraphs whose last line is full stay justified; fine
     else:
         p.alignment = WD_ALIGN_PARAGRAPH.LEFT
     return ind_left
@@ -928,13 +935,6 @@ def set_cell_borders(cell, edges):
             e.set(qn("w:val"), "nil")
         b.append(e)
     tcPr.append(b)
-
-
-def set_cell_valign(cell, val):
-    tcPr = cell._tc.get_or_add_tcPr()
-    v = OxmlElement("w:vAlign")
-    v.set(qn("w:val"), val)
-    tcPr.append(v)
 
 
 def emit_table(doc, el, margin_left):
@@ -1037,7 +1037,6 @@ def emit_table(doc, el, margin_left):
             sb = max(0, top - cur)
             p, pitch = emit_paragraph(cell, pl, lft, rgt, sb, cell=True, first_para=p0 if k == 0 else None)
             cur = max(cur, top) + pitch * len(pl)
-        # tighten pitch for cell paragraphs to avoid row growth
     # continuation cells of vertical merges keep an empty paragraph: make it 1 pt so thin rows stay thin
     for tc in t._tbl.iter(qn("w:tc")):
         tcPr = tc.find(qn("w:tcPr"))
@@ -1173,14 +1172,7 @@ def main():
     st.paragraph_format.line_spacing = 1.0
     # settings: odd/even headers, mirror margins
     settings = doc.settings.element
-    for tag in ("w:evenAndOddHeaders",):
-        e = OxmlElement(tag); settings.insert(0, e)
-    if WPJ:
-        compat = settings.find(qn("w:compat"))
-        if compat is None:
-            compat = OxmlElement("w:compat"); settings.append(compat)
-        wpj = OxmlElement("w:wpJustification")
-        compat.insert(0, wpj)
+    settings.insert(0, OxmlElement("w:evenAndOddHeaders"))
 
     # body element order: first section = cover
     sec = doc.sections[0]
@@ -1224,9 +1216,8 @@ def main():
             if MARK:
                 mr = anchor.add_run(f"QQP{idx + 1}QQ"); mr.font.size = Pt(1)
         printed = idx + 1 + PAGE_OFFSET  # printed number of this page
-        odd = printed % 2 == 1
-        left = INSIDE if odd else OUTSIDE
-        right = PAGE_W - (OUTSIDE if odd else INSIDE) + SLACK
+        left, right = text_cols(page.rect.width, printed)
+        right += SLACK
         elems = analyse(page, idx + 1)
         cursor = TOP + (1 if anchor is not None else 0)
         last_par = None
@@ -1246,7 +1237,6 @@ def main():
                 sb = top - cursor
                 p, pitch = emit_paragraph(doc, pl, left, right, sb)
                 last_par = p
-                cursor = max(cursor, top) + pitch * len(pl) if sb >= 0 else cursor + pitch * len(pl)
                 cursor = pl[-1].base - BOX_RATIO * pitch + pitch
             pending_lines = []
 

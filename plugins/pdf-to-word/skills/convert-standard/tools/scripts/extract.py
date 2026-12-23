@@ -1,19 +1,23 @@
 """Extract a structured draft (markup + tables + crops) from the PDF, reusing conv.py's page analysis."""
 import json, os, re, sys, statistics
 import fitz
+from subfix import fix_ten_power
 
 S = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = sys.argv[1]
 OUT = sys.argv[2]
 os.makedirs(OUT + "/img", exist_ok=True)
-src_code = open(S + "/scripts/conv.py").read().rsplit("\nmain()", 1)[0]
+src_code = open(S + "/scripts/conv.py", encoding="utf-8").read().rsplit("\nmain()", 1)[0]
 sys.argv = ["conv", SRC, "/dev/null"]
 G = {"__name__": "convmod"}
 exec(compile(src_code, "conv.py", "exec"), G)
 analyse, group_paragraphs, build_lines = G["analyse"], G["group_paragraphs"], G["build_lines"]
 cluster_vals, nearest, coverage, center_in = G["cluster_vals"], G["nearest"], G["coverage"], G["center_in"]
-PAGE_W, INSIDE, OUTSIDE = G["PAGE_W"], G["INSIDE"], G["OUTSIDE"]
+text_cols = G["text_cols"]   # text block of a page, from standard.json margin_left/right, mirror_margins
 PAGE_OFFSET = G["PAGE_OFFSET"]
+# page 1 is the cover when the body starts later (first_body_page > 1); a source whose body starts
+# on page 1 (a web print, a standard with no cover) is read from page 1
+FIRST_PAGE = 1 if int(G["_CFG"]["first_body_page"]) <= 1 else 2
 
 VIET = re.compile(r"[a-zà-ỹđ]{2,}", re.I)
 
@@ -31,6 +35,8 @@ def line_markup(ln):
         t = sp.text
         if not t:
             continue
+        if sp.lead:   # the space the span began with (cut by conv.Span): "≤" + " 0,25" stays "≤ 0,25"
+            t = " " + t
         k = span_kind(sp, ln)
         greek = any("Ͱ" <= c <= "Ͽ" or c in "∑√∞" for c in t)
         if k != "base":
@@ -99,7 +105,7 @@ def para_markup(pl):
 
 
 def table_json(el, pno, k):
-    r, cells = el.rect, el.cells
+    cells = el.cells
     xs = cluster_vals([c.x0 for c in cells] + [c.x1 for c in cells])
     ys = cluster_vals([c.y0 for c in cells] + [c.y1 for c in cells])
 
@@ -157,7 +163,7 @@ def table_json(el, pno, k):
             al = "c" if max(mids) < 4 and (c.x1 - c.x0) > 20 and len(pl) < 4 else "l"
             if al == "l" and all(l.x1 > c.x1 - 6 for l in pl) and all(l.x0 > c.x0 + 8 for l in pl):
                 al = "r"
-            plist.append({"t": para_markup(pl), "y": round(min(l.bbox.y0 for l in pl), 1), "y1": round(max(l.bbox.y1 for l in pl), 1), "a": al,
+            plist.append({"t": fix_ten_power(para_markup(pl)), "y": round(min(l.bbox.y0 for l in pl), 1), "y1": round(max(l.bbox.y1 for l in pl), 1), "a": al,
                           "b": all(s.bold for l in pl for s in l.spans if s.text.strip())})
         out_cells.append({"r0": r0, "r1": r1, "c0": c0, "c1": c1, "paras": plist})
     tid = f"p{pno}t{k}"
@@ -180,7 +186,6 @@ def table_json(el, pno, k):
                 continue
             cuts.append(cut)
     newys = sorted(set(ys) | set(cuts))
-    virt = set(cuts)
     rows = []
     for c in out_cells:
         y0, y1 = ys[c["r0"]], ys[c["r1"]]
@@ -214,19 +219,37 @@ def table_json(el, pno, k):
 
 
 RECTS = {}
+# glyph codes of a math font subset with no text mapping: Word's Cambria Math stack "+100 over 0"
+# reaches the text layer as '#$""' over '"' (TCVN 1651-2:2018) and the draft as $là^{#$""}_{"}$
+GARBLED = re.compile(r"[!\"#$%&']+")
+
+
+def garbled_math(page, pno):
+    """[(pno, x, y, text)] of math-font spans whose text is only such codes."""
+    out = []
+    for b in page.get_text("rawdict")["blocks"]:
+        for l in b.get("lines", []):
+            for s in l["spans"]:
+                t = "".join(c["c"] for c in s["chars"]).strip()
+                if t and "Cambria" in s["font"] and "Math" in s["font"] and GARBLED.fullmatch(t):
+                    out.append((pno, round(s["bbox"][0]), round(s["bbox"][1]), t))
+    return out
 
 
 def main():
     doc = fitz.open(SRC)
     md = []
     tables = {}
-    for idx in range(1, doc.page_count):
+    if FIRST_PAGE == 1:
+        print("page 1 read: first_body_page is 1 (no cover page)", file=sys.stderr)
+    garbled = []
+    for idx in range(FIRST_PAGE - 1, doc.page_count):
         page = doc[idx]
         pno = idx + 1
+        garbled += garbled_math(page, pno)
         printed = pno + PAGE_OFFSET
-        odd = printed % 2 == 1
-        left = INSIDE if odd else OUTSIDE
-        right = PAGE_W - (OUTSIDE if odd else INSIDE) + 1
+        left, right = text_cols(page.rect.width, printed)
+        right += 1
         elems = analyse(page, pno)
         md.append(f"\n%% ---- page {pno} (printed {printed})")
         pend = []
@@ -250,7 +273,7 @@ def main():
             if el.kind == "image":
                 ik += 1
                 name = f"p{pno}_{ik}"
-                pix = page.get_pixmap(dpi=300 if el.dpi < 300 else 300, clip=el.rect)
+                pix = page.get_pixmap(dpi=300, clip=el.rect)
                 pix.save(f"{OUT}/img/{name}.png")
                 kind = "FIG" if el.dpi == G["DPI_FIG"] else "EQ"
                 if el.rect.height < 4:
@@ -268,9 +291,16 @@ def main():
                 md.append(f"@TABLE {tj['id']}")
         flush()
         print(pno, file=sys.stderr, end=" ")
-    open(OUT + "/draft.md", "w").write("\n".join(md) + "\n")
-    json.dump(RECTS, open(OUT + "/rects.json", "w"))
-    json.dump(tables, open(OUT + "/tables.json", "w"), ensure_ascii=False, indent=1)
+    open(OUT + "/draft.md", "w", encoding="utf-8").write("\n".join(md) + "\n")
+    json.dump(RECTS, open(OUT + "/rects.json", "w", encoding="utf-8"))
+    json.dump(tables, open(OUT + "/tables.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    if G["DEBUG"]:   # text conv.py's page analysis left out (hidden text, chart labels, rejected tables)
+        print("\n" + "\n".join(G["DEBUG"]), file=sys.stderr)
+    if garbled:   # the draft has these as garbage: type each one from the page image
+        print(f"\nunreadable math glyphs ({len(garbled)}; a stacked sub/superscript such as a tolerance "
+              "+100 over 0?): type them from the page image", file=sys.stderr)
+        for pno, x, y, t in garbled:
+            print(f"p{pno} at x {x}, y {y}: {t!r}", file=sys.stderr)
 
 
 main()
