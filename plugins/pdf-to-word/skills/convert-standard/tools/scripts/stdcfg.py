@@ -8,6 +8,8 @@ DEFAULTS = {
     "file_stem": "",                       # file names in the library, e.g. "TCVN 2737-2023"
     "header_title": "",                     # right side of the header, e.g. "Tải trọng và tác động"
     "header_rule": True,                    # thin line under the running header; false leaves it out
+    "cover_emblem": "T C V N",              # big letters at the top left of the cover; "" leaves them out
+    "cover_kind": "TIÊU CHUẨN QUỐC GIA",    # kind of document next to them, e.g. "TIÊU CHUẨN VIỆT NAM"; "" leaves it out
     "cover_title": "",                      # big title on the cover (upper case)
     "cover_subtitle": "",                   # optional second line, e.g. "TIÊU CHUẨN THIẾT KẾ"
     "cover_subtitle_place": "title",        # "title": under the title (bold); "code": under the code, e.g. "Xuất bản lần 2"
@@ -19,10 +21,15 @@ DEFAULTS = {
     "toc_levels": 2,                        # heading levels in the TOC: 2 = "#" and "##", 3 adds "###"
     "t_tab_stops": [2.0, 7.0],              # tab stops (cm) of "@T" lines; "@T[3,8] ..." sets them per line
     "doc_title": "",                        # Word document property; default "<code> – <header_title>"
+    "doc_subject": "Tiêu chuẩn quốc gia",   # Word document property Subject, e.g. "Quy chuẩn kỹ thuật quốc gia"
+    "doc_author": "",                       # Word document properties Author and Last modified by
     "skip_pages": [],                       # source pages left out of the draft (cover back, TOC, foreword...)
     "first_body_page": 1,                   # first source page the QA scripts compare
     "page_offset": 1,                       # printed page number = PDF page + page_offset (sets inner/outer margin)
-    "header_y": 50.0,                       # running header ends above this y (pt): text above it is dropped
+    "margin_left": 56.7,                    # text block of the source: pt from the left page edge to the text on an odd printed page
+    "margin_right": 42.6,                   # ... and from the text to the right page edge (gate.py 0 measures both)
+    "mirror_margins": True,                 # even printed pages swap the two margins (inside/outside); false: every page as the odd ones
+    "header_y": 50.0,                      # running header ends above this y (pt): text above it is dropped
     "footer_y": 788.0,                      # page number starts below this y (pt): text below it is dropped
     "glue_split": {},                       # extra glued words for this standard: {"giátrị": "giá trị"}
     "max_lanes": 3,                         # lanes (scripts/lanes.py) a coordinator runs at the same time

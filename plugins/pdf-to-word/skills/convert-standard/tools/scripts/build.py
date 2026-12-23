@@ -17,7 +17,8 @@ from docx.text.paragraph import Paragraph
 
 EX = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + "/ex"
 SRCPDF = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + "/src.pdf"
-OUT = sys.argv[1]
+# a relative output name is in the work folder, whatever the current folder is
+OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), sys.argv[1])
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts"))
 import stdcfg
 from subfix import OLD_10N
@@ -658,14 +659,19 @@ def build_cover(doc):
                 r.font.color.rgb = RGBColor.from_string(color)
         return p
 
+    # top line: the emblem letters and the kind of document (standard.json "cover_emblem",
+    # "cover_kind"); with no emblem the kind is centred alone (a QCVN, an older "TIÊU CHUẨN VIỆT NAM")
+    emblem, kind = CFG["cover_emblem"], CFG["cover_kind"]
     p = doc.paragraphs[0] if doc.paragraphs else doc.add_paragraph()
-    p.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.LEFT
+    p.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.LEFT if emblem else WD_ALIGN_PARAGRAPH.CENTER
     p.paragraph_format.space_after = Pt(0)
-    p.paragraph_format.tab_stops.add_tab_stop(Cm(4.2), WD_TAB_ALIGNMENT.LEFT)
-    r = p.add_run("T C V N"); r.bold = True; r.font.size = Pt(30); r.font.name = "Arial"
-    r.font.color.rgb = RGBColor(0x1F, 0x3A, 0x68)
-    r = p.add_run("\tTIÊU CHUẨN QUỐC GIA"); r.bold = True; r.font.size = Pt(13); r.font.name = "Arial"
-    r.font.color.rgb = RGBColor(0x1F, 0x3A, 0x68)
+    if emblem:
+        p.paragraph_format.tab_stops.add_tab_stop(Cm(4.2), WD_TAB_ALIGNMENT.LEFT)
+        r = p.add_run(emblem); r.bold = True; r.font.size = Pt(30); r.font.name = "Arial"
+        r.font.color.rgb = RGBColor(0x1F, 0x3A, 0x68)
+    if kind:
+        r = p.add_run(("\t" if emblem else "") + kind); r.bold = True; r.font.size = Pt(13); r.font.name = "Arial"
+        r.font.color.rgb = RGBColor(0x1F, 0x3A, 0x68)
     band = para(after=0)
     para_border(band, "bottom", sz=96, color="F5C400", space=0)
     band.paragraph_format.line_spacing = Pt(4)
@@ -1451,15 +1457,16 @@ def main():
     levels = int(CFG["toc_levels"])
     add_field(tp, f'TOC \\o "1-{levels}" \\h \\z \\u', "Nhấn chuột phải → Update Field để cập nhật mục lục.")
     pb = doc.add_paragraph(); pb.add_run().add_break(WD_BREAK.PAGE)
-    p = doc.add_paragraph()
-    r = p.add_run("Lời nói đầu"); r.bold = True; r.font.size = Pt(14)
-    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p.paragraph_format.space_after = Pt(12)
-    if CFG["foreword_in_toc"]:   # outline level 1: the TOC field (\u) lists it, the look stays
-        ol = OxmlElement("w:outlineLvl"); ol.set(qn("w:val"), "0"); p._p.get_or_add_pPr().append(ol)
-    for t in CFG["foreword"]:
-        add_runs(doc.add_paragraph(), t)   # **bold**, *italic*, \* and $math$ as in src.txt
-    pb = doc.add_paragraph(); pb.add_run().add_break(WD_BREAK.PAGE)
+    if CFG["foreword"]:   # a source with no foreword gets no "Lời nói đầu" heading and no page for it
+        p = doc.add_paragraph()
+        r = p.add_run("Lời nói đầu"); r.bold = True; r.font.size = Pt(14)
+        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p.paragraph_format.space_after = Pt(12)
+        if CFG["foreword_in_toc"]:   # outline level 1: the TOC field (\u) lists it, the look stays
+            ol = OxmlElement("w:outlineLvl"); ol.set(qn("w:val"), "0"); p._p.get_or_add_pPr().append(ol)
+        for t in CFG["foreword"]:
+            add_runs(doc.add_paragraph(), t)   # **bold**, *italic*, \* and $math$ as in src.txt
+        pb = doc.add_paragraph(); pb.add_run().add_break(WD_BREAK.PAGE)
 
     i = 0
     last_was_fig = False
@@ -1683,7 +1690,9 @@ def main():
         if cs.get(qn("w:name")) == "compatibilityMode":
             cs.set(qn("w:val"), "15")
     doc.core_properties.title = CFG["doc_title"]
-    doc.core_properties.subject = "Tiêu chuẩn quốc gia"
+    doc.core_properties.subject = CFG["doc_subject"]
+    doc.core_properties.author = CFG["doc_author"]   # python-docx's template says "python-docx"
+    doc.core_properties.last_modified_by = CFG["doc_author"]
     doc.save(OUT)
 
 

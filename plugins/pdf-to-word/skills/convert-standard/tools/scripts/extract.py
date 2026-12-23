@@ -13,8 +13,11 @@ G = {"__name__": "convmod"}
 exec(compile(src_code, "conv.py", "exec"), G)
 analyse, group_paragraphs, build_lines = G["analyse"], G["group_paragraphs"], G["build_lines"]
 cluster_vals, nearest, coverage, center_in = G["cluster_vals"], G["nearest"], G["coverage"], G["center_in"]
-PAGE_W, INSIDE, OUTSIDE = G["PAGE_W"], G["INSIDE"], G["OUTSIDE"]
+text_cols = G["text_cols"]   # text block of a page, from standard.json margin_left/right, mirror_margins
 PAGE_OFFSET = G["PAGE_OFFSET"]
+# page 1 is the cover when the body starts later (first_body_page > 1); a source whose body starts
+# on page 1 (a web print, a standard with no cover) is read from page 1
+FIRST_PAGE = 1 if int(G["_CFG"]["first_body_page"]) <= 1 else 2
 
 VIET = re.compile(r"[a-zà-ỹđ]{2,}", re.I)
 
@@ -32,6 +35,8 @@ def line_markup(ln):
         t = sp.text
         if not t:
             continue
+        if sp.lead:   # the space the span began with (cut by conv.Span): "≤" + " 0,25" stays "≤ 0,25"
+            t = " " + t
         k = span_kind(sp, ln)
         greek = any("Ͱ" <= c <= "Ͽ" or c in "∑√∞" for c in t)
         if k != "base":
@@ -214,19 +219,37 @@ def table_json(el, pno, k):
 
 
 RECTS = {}
+# glyph codes of a math font subset with no text mapping: Word's Cambria Math stack "+100 over 0"
+# reaches the text layer as '#$""' over '"' (TCVN 1651-2:2018) and the draft as $là^{#$""}_{"}$
+GARBLED = re.compile(r"[!\"#$%&']+")
+
+
+def garbled_math(page, pno):
+    """[(pno, x, y, text)] of math-font spans whose text is only such codes."""
+    out = []
+    for b in page.get_text("rawdict")["blocks"]:
+        for l in b.get("lines", []):
+            for s in l["spans"]:
+                t = "".join(c["c"] for c in s["chars"]).strip()
+                if t and "Cambria" in s["font"] and "Math" in s["font"] and GARBLED.fullmatch(t):
+                    out.append((pno, round(s["bbox"][0]), round(s["bbox"][1]), t))
+    return out
 
 
 def main():
     doc = fitz.open(SRC)
     md = []
     tables = {}
-    for idx in range(1, doc.page_count):
+    if FIRST_PAGE == 1:
+        print("page 1 read: first_body_page is 1 (no cover page)", file=sys.stderr)
+    garbled = []
+    for idx in range(FIRST_PAGE - 1, doc.page_count):
         page = doc[idx]
         pno = idx + 1
+        garbled += garbled_math(page, pno)
         printed = pno + PAGE_OFFSET
-        odd = printed % 2 == 1
-        left = INSIDE if odd else OUTSIDE
-        right = PAGE_W - (OUTSIDE if odd else INSIDE) + 1
+        left, right = text_cols(page.rect.width, printed)
+        right += 1
         elems = analyse(page, pno)
         md.append(f"\n%% ---- page {pno} (printed {printed})")
         pend = []
@@ -273,6 +296,11 @@ def main():
     json.dump(tables, open(OUT + "/tables.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     if G["DEBUG"]:   # text conv.py's page analysis left out (hidden text, chart labels, rejected tables)
         print("\n" + "\n".join(G["DEBUG"]), file=sys.stderr)
+    if garbled:   # the draft has these as garbage: type each one from the page image
+        print(f"\nunreadable math glyphs ({len(garbled)}; a stacked sub/superscript such as a tolerance "
+              "+100 over 0?): type them from the page image", file=sys.stderr)
+        for pno, x, y, t in garbled:
+            print(f"p{pno} at x {x}, y {y}: {t!r}", file=sys.stderr)
 
 
 main()
