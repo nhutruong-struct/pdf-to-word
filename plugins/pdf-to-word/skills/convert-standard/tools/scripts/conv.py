@@ -23,7 +23,6 @@ if len(sys.argv) > 3:
     ONLY = range(int(a), int(b) + 1)
 
 PAGE_W, PAGE_H = 595.3, 842.0
-INSIDE, OUTSIDE = 56.7, 42.6
 COL_LEFT, COL_RIGHT = 42.6, PAGE_W - 41.6
 import os
 MARK = os.environ.get("MARK") == "1"
@@ -33,6 +32,17 @@ import stdcfg  # scripts/ is on sys.path whether conv.py runs alone or is exec'd
 _CFG = stdcfg.load()
 HEADER_Y, FOOTER_Y = float(_CFG["header_y"]), float(_CFG["footer_y"])
 PAGE_OFFSET = int(_CFG["page_offset"])  # printed page number = PDF page + PAGE_OFFSET
+# text block of the source (standard.json margin_left, margin_right: pt from the page edges on an
+# odd printed page; with mirror_margins the even pages swap them). The defaults are the A4 layout
+# of TCVN standards, inside 56.7 pt and outside 42.6 pt.
+MARGIN_L, MARGIN_R = float(_CFG["margin_left"]), float(_CFG["margin_right"])
+MIRROR = bool(_CFG["mirror_margins"])
+
+
+def text_cols(page_w, printed):
+    """(left, right) x of the text block on a page of width page_w with this printed page number."""
+    ml, mr = (MARGIN_R, MARGIN_L) if MIRROR and printed % 2 == 0 else (MARGIN_L, MARGIN_R)
+    return ml, page_w - mr
 DPI_FIG = 250
 DPI_EQ = 300
 BOX_RATIO = 0.80  # baseline sits this far down an exact-height line box
@@ -120,7 +130,7 @@ def nearest(vals, v):
 
 # ---------------------------------------------------------------- spans/lines
 class Span:
-    __slots__ = ("text", "font", "size", "bbox", "base", "color", "fam", "bold", "italic", "symfont", "cs", "nat", "nch", "sdef", "raw", "x1t")
+    __slots__ = ("text", "font", "size", "bbox", "base", "color", "fam", "bold", "italic", "symfont", "cs", "nat", "nch", "sdef", "raw", "x1t", "lead")
 
     def __init__(self, s):
         self.raw = s
@@ -144,7 +154,10 @@ class Span:
         lead = 0
         while lead < len(ch) and ch[lead]["c"] == " ":
             lead += 1
-        if 0 < lead < len(ch) and len(self.text) == len(ch):
+        # leading spaces are cut so the box starts at the first glyph; `lead` remembers that the
+        # span began with a space ("≤" in the Symbol font, then " 0,25": extract.py keeps "≤ 0,25")
+        self.lead = 0 < lead < len(ch) and len(self.text) == len(ch)
+        if self.lead:
             self.bbox.x0 = ch[lead]["bbox"][0]
             self.text = self.text[lead:]
         self.base = s["origin"][1]
@@ -553,8 +566,8 @@ def analyse(page, pno):
     covers = [fitz.Rect(d["rect"]) for d in drawings if d.get("type") == "f" and d.get("fill") == (1.0, 1.0, 1.0)
               and fitz.Rect(d["rect"]).y0 < HEADER_Y and fitz.Rect(d["rect"]).width > 50]
     printed = pno + PAGE_OFFSET
-    col_l = INSIDE if printed % 2 == 1 else OUTSIDE
-    col_r = PAGE_W - (OUTSIDE if printed % 2 == 1 else INSIDE) + SLACK
+    col_l, col_r = text_cols(page.rect.width, printed)
+    col_r += SLACK
 
     free = [s for s in spans if not any(center_in(s.bbox, tb) for tb in tboxes)]
     lines = build_lines(free)
@@ -598,7 +611,7 @@ def analyse(page, pno):
             continue
         txt = ln.text.rstrip()
         seed = False
-        if EQNUM.search(txt) and ln.x1 > PAGE_W - 140:
+        if EQNUM.search(txt) and ln.x1 > page.rect.width - 140:
             num_x = None
             for sp in reversed(ln.spans):
                 if "(" in sp.text:
@@ -1203,9 +1216,8 @@ def main():
             if MARK:
                 mr = anchor.add_run(f"QQP{idx + 1}QQ"); mr.font.size = Pt(1)
         printed = idx + 1 + PAGE_OFFSET  # printed number of this page
-        odd = printed % 2 == 1
-        left = INSIDE if odd else OUTSIDE
-        right = PAGE_W - (OUTSIDE if odd else INSIDE) + SLACK
+        left, right = text_cols(page.rect.width, printed)
+        right += SLACK
         elems = analyse(page, idx + 1)
         cursor = TOP + (1 if anchor is not None else 0)
         last_par = None

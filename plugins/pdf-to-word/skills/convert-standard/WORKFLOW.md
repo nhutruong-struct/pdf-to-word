@@ -78,6 +78,7 @@ Each output line reads `CHECK <name>: PASS | FAIL | MANUAL | ACCEPTED`; the last
   - Examples from TCVN 2737: Table 4 repeats its header row on every page; Table F.10 has the exponent 10⁵ read as "105".
 - Equations are counted automatically in both the source and the output; no hand counting.
 - Gates 5 and 6 also compare the spaces of `out.pdf` with the visible spaces of `src.pdf` (`qa/wsdiff.py`: words as printed, punctuation kept, Symbol-font letters read as Greek). Each place where only the spaces differ (a space the build added, as in "(1) P" for "(1)P", or lost) fails the check until it is fixed (`no_space` in `standard.json`, `src.txt`) or, checked on the page, accepted under `gate_accept` → `"spacing source"` by the key the line prints.
+- Gates 5 and 6 also compare the paragraph breaks of `out_f.docx` with the line geometry of `src.pdf` (`qa/paras.py`): a source paragraph split in two (TCVN 1651-2:2018) or two paragraphs joined (TCVN 4453:1995) passes `textdiff.py`, which ignores breaks. Each place fails the check until `src.txt` is fixed or, checked on the page, it is accepted under `gate_accept` → `"paragraphs"` by its key.
 
 ---
 

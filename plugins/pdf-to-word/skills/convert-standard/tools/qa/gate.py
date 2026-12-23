@@ -39,7 +39,7 @@ SHOW = 6          # detail lines shown per CHECK without --all
 VERBOSE = "--all" in sys.argv
 OUTFILE = {"structure": None, "spacing": "spacing", "charset": "charset", "table numbers": "tabcmp",
            "textdiff REVIEW lines": "textdiff", "unjoined lines": "wraps", "spacing against the source": "wsdiff",
-           "list markers": "listmarks"}
+           "list markers": "listmarks", "paragraph breaks": "paras"}
 
 
 def check(name, status, detail=""):
@@ -223,6 +223,9 @@ def gate_structure(docx):
         # none in the source is a failed read, except in a lane, whose part may hold none
         ok = not bad and (m.group(1) != "0" or (LANE and m.group(2) == "0"))
         detail = f"source {m.group(1)}, docx {m.group(2)}, differences {len(bad)}"
+        note = re.search(r"^note: (.*)$", out, re.M)
+        if note and kind == "Clause numbers":   # no bold number in the source: read in any weight
+            detail += f" ({note.group(1)})"
         if bad:
             detail += "\n" + "\n".join(bad)
         check(f"structure {kind}", "PASS" if ok else "FAIL", detail)
@@ -444,6 +447,26 @@ def gate_wsdiff():
           "the page, list the [key] under gate_accept \"spacing source\"" + ("\n" + "\n".join(lines) if lines else ""))
 
 
+def gate_paras():
+    """Source paragraphs split in two or joined in the docx (qa/paras.py): textdiff.py cannot see them."""
+    if not (need("out_f.docx") and need("ex/src.txt")):
+        return
+    rc, out = run("qa/paras.py", "out_f.docx")
+    m = re.search(r"paragraph places: (\d+) \(accepted (\d+)\)(.*)", out)
+    if not m:
+        check("paragraph breaks", "FAIL", "no result: " + out.strip()[-300:])
+        return
+    lines = [l for l in out.splitlines() if l.startswith("PARA")]
+    if PAGES is not None:
+        lines = [l for l in lines if in_pages(int(re.match(r"PARA p(\d+)", l).group(1)))]
+    if m.group(2) != "0":
+        check("paragraph breaks (accepted)", "ACCEPTED", f"{m.group(2)} places under gate_accept \"paragraphs\"")
+    check("paragraph breaks", "PASS" if not lines else "FAIL",
+          f"{len(lines)} places{where()} where the docx splits a source paragraph (SPLIT) or joins two "
+          "(JOINED): fix src.txt or, checked on the page, list the [key] under gate_accept \"paragraphs\""
+          f"{m.group(3)}" + ("\n" + "\n".join(lines) if lines else ""))
+
+
 CONCLUSIONS = "qa/review_conclusions.tsv"
 VERDICTS = ("noise", "fixed", "deviation", "normalization")
 
@@ -552,6 +575,58 @@ def gate_page_geometry():
               f"standard.json {hy}, running header ends at y {max(head_y1):.1f}")
     else:
         check("header_y", "MANUAL", f"no running header with {CFG['code']!r} found: check by eye")
+    gate_margins(doc, best if best is not None else off)
+
+
+MARGIN_TOL = 6.0   # pt between the margins in standard.json and the measured text block
+
+
+def gate_margins(doc, off):
+    """margin_left, margin_right, mirror_margins in standard.json must match the text block of
+    src.pdf, which extract.py reads paragraphs and indents against (TCVN 1651-1:2018 has an 85 pt
+    margin: every paragraph came out indented with the 56.7 pt default)."""
+    from collections import Counter
+    import statistics
+    side = {1: ([], []), 0: ([], [])}   # printed parity -> (left margins, right margins)
+    for i in range(int(CFG["first_body_page"]) - 1, doc.page_count):
+        p = doc[i]
+        if p.rect.width > p.rect.height:
+            continue
+        ls = [l["bbox"] for b in p.get_text("dict")["blocks"] for l in b.get("lines", [])
+              if "".join(s["text"] for s in l["spans"]).strip()
+              and not stdcfg.in_header_footer(CFG, p, l["bbox"], "".join(s["text"] for s in l["spans"]), i + 1)]
+        x0 = Counter(round(b[0]) for b in ls)
+        if not x0 or x0.most_common(1)[0][1] < 3:
+            continue
+        # the leftmost start that 3 lines share: the margin extract.py reads indents against
+        # (TCVN 4453:1995 sets clause numbers at 93 pt and most text at 138 pt)
+        left = next(x for x in sorted(x0) if sum(n for y, n in x0.items() if abs(y - x) <= 1.5) >= 3)
+        far = max(b[2] for b in ls)
+        # the right edge: near the longest lines (justified lines all end there; ragged ones near it)
+        ends = sorted(b[2] for b in ls if b[2] > left + 0.6 * (far - left))
+        lefts, rights = side[(i + 1 + off) % 2]
+        lefts.append(left)
+        if len(ends) >= 3:
+            rights.append(round(p.rect.width - ends[int(0.9 * (len(ends) - 1))], 1))
+    odd_l, odd_r = side[1]
+    even_l, even_r = side[0]
+    if len(odd_l) + len(even_l) < 2:
+        check("text margins", "MANUAL", "too few body pages with text to measure the margins: check margin_left, "
+              "margin_right and mirror_margins by eye")
+        return
+    med = lambda v: round(statistics.median(v), 1) if v else None
+    o_l, o_r, e_l, e_r = med(odd_l), med(odd_r), med(even_l), med(even_r)
+    ml, mr, mirror = float(CFG["margin_left"]), float(CFG["margin_right"]), bool(CFG["mirror_margins"])
+    want = {"odd left": ml, "odd right": mr, "even left": mr if mirror else ml, "even right": ml if mirror else mr}
+    got = {"odd left": o_l, "odd right": o_r, "even left": e_l, "even right": e_r}
+    bad = [f"{k} {want[k]:g} (measured {got[k]:g})" for k in want if got[k] is not None and abs(got[k] - want[k]) > MARGIN_TOL]
+    # the values to set: from the odd pages, or the even ones when the odd have none
+    s_l, s_r = (o_l, o_r) if o_l is not None else (e_r, e_l)
+    s_mirror = o_l is not None and e_l is not None and abs(o_l - e_l) > MARGIN_TOL
+    say = (f"measured: margin_left {s_l}, margin_right {s_r if s_r is not None else '?'}, "
+           f"mirror_margins {str(s_mirror).lower()}")
+    check("text margins", "FAIL" if bad else "PASS",
+          (f"standard.json differs: {'; '.join(bad)}; " if bad else "") + say)
 
 
 def stale():
@@ -627,10 +702,10 @@ elif phase == "5":
     if need("out_f.docx"):
         gate_spacing("out_f.docx"); gate_charset("out_f.docx"); gate_listmarks("out_f.docx")
     gate_tenpower()
-    gate_wraps(); gate_wsdiff()
+    gate_wraps(); gate_wsdiff(); gate_paras()
     check("layout", "MANUAL", "side-by-side pages: borders, equation numbers, figures, blank pages")
 elif phase == "6":
-    stale(); gate_review_lines(); gate_wsdiff()
+    stale(); gate_review_lines(); gate_wsdiff(); gate_paras()
 elif phase == "7":
     k = opt("--part")
     gate_report(f"REVIEW_REPORT.part{k}.md" if k else "REVIEW_REPORT.md")

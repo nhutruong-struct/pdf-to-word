@@ -95,7 +95,9 @@ for el in body.iterchildren():
         if LANE and not started:
             if el.find(f'.//{W}br') is not None and not ''.join(el.itertext()).strip():
                 breaks += 1
-                started = breaks >= 2   # the body starts after the foreword's page break
+                # the body starts after the foreword's page break (build.py writes no foreword
+                # page when standard.json has none: then right after the TOC's)
+                started = breaks >= (2 if CFG["foreword"] else 1)
             continue
         if el.find('.//{http://schemas.openxmlformats.org/officeDocument/2006/math}oMathPara') is not None:
             continue

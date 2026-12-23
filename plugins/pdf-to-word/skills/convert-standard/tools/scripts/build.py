@@ -17,7 +17,8 @@ from docx.text.paragraph import Paragraph
 
 EX = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + "/ex"
 SRCPDF = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + "/src.pdf"
-OUT = sys.argv[1]
+# a relative output name is in the work folder, whatever the current folder is
+OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), sys.argv[1])
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts"))
 import stdcfg
 from subfix import OLD_10N
@@ -99,6 +100,16 @@ def fix_mathml(xml):
         mt = etree.Element("{%s}mtext" % MNS)
         mt.text = "  " if em >= 1.5 else (" " if em >= 0.9 else " ")
         ms.getparent().replace(ms, mt)
+    # \left( a-b \right): the XSL reads every <mo> between the fences as a separator (m:sepChr), so
+    # the "−" would be lost from the equation's text; keep the inside as one argument
+    for row in list(root.iter("{%s}mrow" % MNS)):
+        kids = list(row)
+        if (len(kids) > 3 and all(k.tag == "{%s}mo" % MNS and k.get("fence") == "true" for k in (kids[0], kids[-1]))
+                and kids[0].get("form") == "prefix" and kids[-1].get("form") == "postfix"):
+            inner = etree.Element("{%s}mrow" % MNS)
+            kids[0].addnext(inner)
+            for k in kids[1:-1]:
+                inner.append(k)
     # function names upright
     for mi in root.iter("{%s}mi" % MNS):
         if mi.text and len(mi.text) > 1:
@@ -114,6 +125,8 @@ def latex_to_omml(tex):
     # of \text (a real space in LaTeX) becomes "\ " ("\text{trong đó}" kept "trongđó" before)
     tex = TEXT_CMD.sub(lambda m: "\\mathrm{" + re.sub(r" +", r"\\ ", m.group(1)) + "}", tex)
     tex = tex.replace("\\text{", "\\mathrm{")
+    # latex2mathml drops the upright variant of one letter (\mathrm{x} came out italic): \mathrm{{x}}
+    tex = re.sub(r"\\mathrm\s*\{\s*([A-Za-zα-ωΑ-Ω])\s*\}", r"\\mathrm{{\1}}", tex)
     mml = l2m.convert(tex)
     root = fix_mathml(mml)
     om = XSL(root).getroot()
@@ -277,8 +290,9 @@ def spacing_rules(t):
     # a script the extraction wrote after a letter ("x${}_{y}$") takes the letter into the math;
     # not an accented Latin letter, which ends a word ("thử${}^{1)}$" stays "thử" + superscript:
     # pulling the "ử" into the math printed "th ử")
-    t = re.sub(r"\*\*([^*$]*?)(%s)\*\*\s*\$\{\}([_^]\{[^}]*\})\$" % PULL, r"**\1**$\2\3$", t)
-    t = re.sub(r"(%s)\$\{\}([_^]\{[^}]*\})\$" % PULL, r"$\1\2$", t)
+    # Only a lone character: the last letter of a word stays ("mm${}^{2}$" printed "m m²")
+    t = re.sub(r"\*\*([^*$]*?)(?<![%s])(%s)\*\*\s*\$\{\}([_^]\{[^}]*\})\$" % (LETTER, PULL), r"**\1**$\2\3$", t)
+    t = re.sub(r"(?<![%s])(%s)\$\{\}([_^]\{[^}]*\})\$" % (LETTER, PULL), r"$\1\2$", t)
     t = t.replace("**  **", " ").replace("****", "")
     # punctuation / relational operators stuck at the end of a math segment
     t = re.sub(r"\$([^$]+?)\s*([.,;:])\$", r"$\1$\2", t)
@@ -296,7 +310,8 @@ def spacing_rules(t):
     return t
 
 
-UPRIGHT_CMD = re.compile(r"\\(?:mathrm|text|textrm|operatorname|mathup)\s*\{([^{}]*)\}")
+# one level of braces inside: "\mathrm{m^{2}}" (it printed "mathrmm" before)
+UPRIGHT_CMD = re.compile(r"\\(?:mathrm|text|textrm|operatorname|mathup)\s*\{((?:[^{}]|\{[^{}]*\})*)\}")
 RELATION = re.compile(r"(?<=\S)[ ]*([=<>≤≥≈≠])[ ]*(?=\S)")
 # a binary + − ± ∓ between two operands ("1,2−0,5β" -> "1,2 − 0,5β"); a sign at the start, after
 # "(", a relation, a comma or another operator is unary and stays glued ("= −1", "(−2")
@@ -395,7 +410,10 @@ def tokenize_math(s):
     return out
 
 
-COMPLEX = re.compile(r"\\(frac|sqrt|sum|left|bar|overline|int|dfrac|tfrac)")
+# set as OMML, not as runs: also a stacked script with an empty base ("40${}^{+100}_{0}$", a
+# tolerance), which runs printed "+1000"
+COMPLEX = re.compile(r"\\(frac|sqrt|sum|left|bar|overline|int|dfrac|tfrac|underset|overset|stackrel)"
+                     r"|\{\}\s*(?:\^\{[^{}]*\}\s*_|_\{[^{}]*\}\s*\^)")
 CELL_MATH = re.compile(r"\$([^$]+)\$\s*([.,;:]?)")
 CELL_DISPLAY = re.compile(r"\\(frac|dfrac|tfrac|sqrt|sum|int)")   # what a display equation sets larger
 
@@ -658,14 +676,19 @@ def build_cover(doc):
                 r.font.color.rgb = RGBColor.from_string(color)
         return p
 
+    # top line: the emblem letters and the kind of document (standard.json "cover_emblem",
+    # "cover_kind"); with no emblem the kind is centred alone (a QCVN, an older "TIÊU CHUẨN VIỆT NAM")
+    emblem, kind = CFG["cover_emblem"], CFG["cover_kind"]
     p = doc.paragraphs[0] if doc.paragraphs else doc.add_paragraph()
-    p.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.LEFT
+    p.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.LEFT if emblem else WD_ALIGN_PARAGRAPH.CENTER
     p.paragraph_format.space_after = Pt(0)
-    p.paragraph_format.tab_stops.add_tab_stop(Cm(4.2), WD_TAB_ALIGNMENT.LEFT)
-    r = p.add_run("T C V N"); r.bold = True; r.font.size = Pt(30); r.font.name = "Arial"
-    r.font.color.rgb = RGBColor(0x1F, 0x3A, 0x68)
-    r = p.add_run("\tTIÊU CHUẨN QUỐC GIA"); r.bold = True; r.font.size = Pt(13); r.font.name = "Arial"
-    r.font.color.rgb = RGBColor(0x1F, 0x3A, 0x68)
+    if emblem:
+        p.paragraph_format.tab_stops.add_tab_stop(Cm(4.2), WD_TAB_ALIGNMENT.LEFT)
+        r = p.add_run(emblem); r.bold = True; r.font.size = Pt(30); r.font.name = "Arial"
+        r.font.color.rgb = RGBColor(0x1F, 0x3A, 0x68)
+    if kind:
+        r = p.add_run(("\t" if emblem else "") + kind); r.bold = True; r.font.size = Pt(13); r.font.name = "Arial"
+        r.font.color.rgb = RGBColor(0x1F, 0x3A, 0x68)
     band = para(after=0)
     para_border(band, "bottom", sz=96, color="F5C400", space=0)
     band.paragraph_format.line_spacing = Pt(4)
@@ -1451,15 +1474,16 @@ def main():
     levels = int(CFG["toc_levels"])
     add_field(tp, f'TOC \\o "1-{levels}" \\h \\z \\u', "Nhấn chuột phải → Update Field để cập nhật mục lục.")
     pb = doc.add_paragraph(); pb.add_run().add_break(WD_BREAK.PAGE)
-    p = doc.add_paragraph()
-    r = p.add_run("Lời nói đầu"); r.bold = True; r.font.size = Pt(14)
-    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p.paragraph_format.space_after = Pt(12)
-    if CFG["foreword_in_toc"]:   # outline level 1: the TOC field (\u) lists it, the look stays
-        ol = OxmlElement("w:outlineLvl"); ol.set(qn("w:val"), "0"); p._p.get_or_add_pPr().append(ol)
-    for t in CFG["foreword"]:
-        add_runs(doc.add_paragraph(), t)   # **bold**, *italic*, \* and $math$ as in src.txt
-    pb = doc.add_paragraph(); pb.add_run().add_break(WD_BREAK.PAGE)
+    if CFG["foreword"]:   # a source with no foreword gets no "Lời nói đầu" heading and no page for it
+        p = doc.add_paragraph()
+        r = p.add_run("Lời nói đầu"); r.bold = True; r.font.size = Pt(14)
+        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p.paragraph_format.space_after = Pt(12)
+        if CFG["foreword_in_toc"]:   # outline level 1: the TOC field (\u) lists it, the look stays
+            ol = OxmlElement("w:outlineLvl"); ol.set(qn("w:val"), "0"); p._p.get_or_add_pPr().append(ol)
+        for t in CFG["foreword"]:
+            add_runs(doc.add_paragraph(), t)   # **bold**, *italic*, \* and $math$ as in src.txt
+        pb = doc.add_paragraph(); pb.add_run().add_break(WD_BREAK.PAGE)
 
     i = 0
     last_was_fig = False
@@ -1683,7 +1707,9 @@ def main():
         if cs.get(qn("w:name")) == "compatibilityMode":
             cs.set(qn("w:val"), "15")
     doc.core_properties.title = CFG["doc_title"]
-    doc.core_properties.subject = "Tiêu chuẩn quốc gia"
+    doc.core_properties.subject = CFG["doc_subject"]
+    doc.core_properties.author = CFG["doc_author"]   # python-docx's template says "python-docx"
+    doc.core_properties.last_modified_by = CFG["doc_author"]
     doc.save(OUT)
 
 

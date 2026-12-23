@@ -8,6 +8,12 @@ are left out, and a table area that lies mostly inside a figure rect of ex/rects
 import os
 import fitz, re, sys, collections, unicodedata
 import docx
+
+# Vietnamese and Greek output: on Windows the console and pipes default to a legacy code page
+# (cp1252), where print() stops with UnicodeEncodeError. Write UTF-8 whatever the console is.
+for _s in (sys.stdout, sys.stderr):
+    if hasattr(_s, "reconfigure"):
+        _s.reconfigure(encoding="utf-8", errors="replace")
 S = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + '/'
 sys.path.insert(0, S + 'scripts')
 import stdcfg  # first_body_page; in a lane (lane.json) only the lane's part of src.pdf is read
